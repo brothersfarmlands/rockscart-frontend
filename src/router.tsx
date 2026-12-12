@@ -1,0 +1,313 @@
+import {
+  createRootRoute,
+  createRoute,
+  createRouter,
+  HeadContent,
+  Outlet,
+} from "@tanstack/react-router";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { Toaster } from "sonner";
+import { Website } from "./website/Website";
+import { Portal } from "./admin/Portal";
+import { ResourceScreen } from "./admin/ResourceScreen";
+import { Products, ProductPage } from "./admin/Products";
+import { Inventory, StockAlerts } from "./admin/Inventory";
+import { Orders, OrderPage } from "./admin/Orders";
+import { Staff, Customers, CustomerPage } from "./admin/People";
+import {
+  Dashboard,
+  More,
+  Notifications,
+  Pricing,
+  SettingsScreen,
+  Reports,
+  Refunds,
+  History,
+} from "./admin/Overview";
+import { A } from "./admin/ui";
+const client = new QueryClient({
+  defaultOptions: {
+    queries: { retry: 1, staleTime: 10_000, refetchOnWindowFocus: true },
+  },
+});
+const root = createRootRoute({
+  component: () => (
+    <QueryClientProvider client={client}>
+      <HeadContent />
+      <Outlet />
+      <Toaster richColors position="top-center" />
+    </QueryClientProvider>
+  ),
+  notFoundComponent: () => (
+    <main className="access-page">
+      <h1>Page not found</h1>
+      <A to="/" className="btn btn-primary">
+        RocksCart home
+      </A>
+    </main>
+  ),
+});
+function meta(title: string, description: string, privatePage = false) {
+  return {
+    meta: [
+      { title: `${title} — RocksCart` },
+      { name: "description", content: description },
+      { property: "og:title", content: `${title} — RocksCart` },
+      { property: "og:description", content: description },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary_large_image" },
+      ...(privatePage
+        ? [{ name: "robots", content: "noindex, nofollow" }]
+        : []),
+    ],
+  };
+}
+const home = createRoute({
+  getParentRoute: () => root,
+  path: "/",
+  component: Website,
+  head: () =>
+    meta(
+      "Freshness at your doorstep",
+      "Meet RocksCart: fresh vegetables, fruits, pulses, oils and rice. Download the app for Android and iPhone.",
+    ),
+});
+const admin = createRoute({
+  getParentRoute: () => root,
+  path: "/admin",
+  component: Portal,
+});
+const routes = [
+  createRoute({
+    getParentRoute: () => admin,
+    path: "/",
+    component: Dashboard,
+    head: () =>
+      meta(
+        "Store overview",
+        "RocksCart Super Admin store overview and recent orders.",
+        true,
+      ),
+  }),
+  createRoute({
+    getParentRoute: () => admin,
+    path: "login",
+    component: Dashboard,
+    head: () =>
+      meta(
+        "Staff sign in",
+        "Sign in to the RocksCart Super Admin or Rider portal.",
+        true,
+      ),
+  }),
+  createRoute({
+    getParentRoute: () => admin,
+    path: "more",
+    component: More,
+    head: () =>
+      meta(
+        "Store management",
+        "RocksCart catalogue, offers and store management.",
+        true,
+      ),
+  }),
+  createRoute({
+    getParentRoute: () => admin,
+    path: "notifications",
+    component: Notifications,
+    head: () =>
+      meta(
+        "Staff notifications",
+        "RocksCart order updates and stock alerts.",
+        true,
+      ),
+  }),
+  createRoute({
+    getParentRoute: () => admin,
+    path: "products",
+    component: Products,
+    head: () =>
+      meta(
+        "Product catalogue",
+        "Manage RocksCart products, pack sizes and prices.",
+        true,
+      ),
+  }),
+  createRoute({
+    getParentRoute: () => admin,
+    path: "products/$id",
+    component: ProductPage,
+    head: () =>
+      meta(
+        "Product editor",
+        "Edit RocksCart product details, pictures, stock limits and pack sizes.",
+        true,
+      ),
+  }),
+  createRoute({
+    getParentRoute: () => admin,
+    path: "inventory",
+    component: Inventory,
+    head: () =>
+      meta(
+        "Inventory",
+        "Manage RocksCart on-hand stock, reservations and low-stock limits.",
+        true,
+      ),
+  }),
+  createRoute({
+    getParentRoute: () => admin,
+    path: "stock-alerts",
+    component: StockAlerts,
+    head: () =>
+      meta(
+        "Low-stock alerts",
+        "Review RocksCart per-product low-stock alerts.",
+        true,
+      ),
+  }),
+  createRoute({
+    getParentRoute: () => admin,
+    path: "orders",
+    component: Orders,
+    head: () =>
+      meta(
+        "Order management",
+        "Manage RocksCart orders and assign riders.",
+        true,
+      ),
+  }),
+  createRoute({
+    getParentRoute: () => admin,
+    path: "orders/$id",
+    component: OrderPage,
+    head: () =>
+      meta(
+        "Order details",
+        "RocksCart order details, delivery status and delivery proof.",
+        true,
+      ),
+  }),
+  createRoute({
+    getParentRoute: () => admin,
+    path: "staff",
+    component: Staff,
+    head: () =>
+      meta(
+        "Staff and riders",
+        "Manage RocksCart rider accounts and staff access.",
+        true,
+      ),
+  }),
+  createRoute({
+    getParentRoute: () => admin,
+    path: "customers",
+    component: Customers,
+    head: () =>
+      meta("Customer list", "View RocksCart customers and orders.", true),
+  }),
+  createRoute({
+    getParentRoute: () => admin,
+    path: "customers/$id",
+    component: CustomerPage,
+    head: () =>
+      meta(
+        "Customer details",
+        "RocksCart customer addresses and recent orders.",
+        true,
+      ),
+  }),
+  createRoute({
+    getParentRoute: () => admin,
+    path: "pricing",
+    component: Pricing,
+    head: () =>
+      meta(
+        "Delivery terms",
+        "Manage RocksCart delivery fees and add-items window.",
+        true,
+      ),
+  }),
+  createRoute({
+    getParentRoute: () => admin,
+    path: "settings",
+    component: SettingsScreen,
+    head: () =>
+      meta(
+        "Store settings",
+        "Manage RocksCart popular searches and support details.",
+        true,
+      ),
+  }),
+  createRoute({
+    getParentRoute: () => admin,
+    path: "reports",
+    component: Reports,
+    head: () =>
+      meta(
+        "Sales reports",
+        "RocksCart daily sales, products and category reports.",
+        true,
+      ),
+  }),
+  createRoute({
+    getParentRoute: () => admin,
+    path: "refunds",
+    component: Refunds,
+    head: () => meta("Refunds", "Review and settle RocksCart refunds.", true),
+  }),
+  createRoute({
+    getParentRoute: () => admin,
+    path: "history",
+    component: History,
+    head: () =>
+      meta(
+        "History of changes",
+        "Read the RocksCart administration audit history.",
+        true,
+      ),
+  }),
+  createRoute({
+    getParentRoute: () => admin,
+    path: "rider/orders",
+    component: () => <Orders rider />,
+    head: () =>
+      meta("My deliveries", "RocksCart Rider assigned deliveries.", true),
+  }),
+  createRoute({
+    getParentRoute: () => admin,
+    path: "rider/orders/$id",
+    component: () => <OrderPage rider />,
+    head: () =>
+      meta(
+        "Rider delivery",
+        "RocksCart Rider delivery address, items and photo confirmation.",
+        true,
+      ),
+  }),
+  ...[
+    "categories",
+    "variety-groups",
+    "coupons",
+    "banners",
+    "chatbot-rules",
+    "pages",
+  ].map((kind) =>
+    createRoute({
+      getParentRoute: () => admin,
+      path: kind,
+      component: () => <ResourceScreen kind={kind} />,
+      head: () =>
+        meta(
+          `${kind.replaceAll("-", " ")} management`,
+          `Manage RocksCart ${kind.replaceAll("-", " ")}.`,
+          true,
+        ),
+    }),
+  ),
+];
+export const router = createRouter({
+  routeTree: root.addChildren([home, admin.addChildren(routes)]),
+  defaultPreload: "intent",
+  scrollRestoration: true,
+});

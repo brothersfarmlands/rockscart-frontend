@@ -1,0 +1,237 @@
+import { useState } from "react";
+import { api, newKey, qs } from "./api";
+import { dateTime, stock, toStock, unitLabel } from "./format";
+import {
+  A,
+  Badge,
+  Button,
+  Card,
+  Data,
+  Empty,
+  Field,
+  Head,
+  Modal,
+  Pagination,
+  Switch,
+  useAction,
+} from "./ui";
+export function Inventory() {
+  const [low, setLow] = useState(false);
+  const [offset, setOffset] = useState(0);
+  const [edit, setEdit] = useState<any>(null);
+  return (
+    <>
+      <Head title="Stock">
+        <A to="/admin/stock-alerts" className="btn btn-quiet">
+          Low-stock alerts
+        </A>
+      </Head>
+      <Switch
+        label="Low stock only"
+        checked={low}
+        onChange={(v) => {
+          setLow(v);
+          setOffset(0);
+        }}
+      />
+      <Data
+        path={`/admin/inventory${qs({ low: low ? "true" : undefined, offset, limit: 50 })}`}
+      >
+        {(items: any[]) => (
+          <>
+            <div className="resource-list">
+              {items.map((p) => (
+                <Card key={p.productId}>
+                  <div className="row-between">
+                    <div>
+                      <A
+                        className="item-title"
+                        to={`/admin/products/${p.productId}`}
+                      >
+                        {p.name}
+                      </A>
+                      {p.isLowStock && <Badge tone="danger">Low stock</Badge>}
+                    </div>
+                    <Button tone="quiet" onClick={() => setEdit(p)}>
+                      Adjust stock
+                    </Button>
+                  </div>
+                  <dl className="stock-values">
+                    <div>
+                      <dt>On hand</dt>
+                      <dd>{stock(p.onHand, p.unit)}</dd>
+                    </div>
+                    <div>
+                      <dt>Reserved</dt>
+                      <dd>{stock(p.reserved, p.unit)}</dd>
+                    </div>
+                    <div>
+                      <dt>Available</dt>
+                      <dd>{stock(p.available, p.unit)}</dd>
+                    </div>
+                    <div>
+                      <dt>Alert limit</dt>
+                      <dd>{stock(p.lowStockLimit, p.unit)}</dd>
+                    </div>
+                  </dl>
+                </Card>
+              ))}
+              {!items.length && <Empty>No stock found.</Empty>}
+            </div>
+            <Pagination
+              offset={offset}
+              setOffset={setOffset}
+              count={items.length}
+            />
+          </>
+        )}
+      </Data>
+      {edit && <AdjustStock record={edit} onClose={() => setEdit(null)} />}
+    </>
+  );
+}
+function AdjustStock({
+  record,
+  onClose,
+}: {
+  record: any;
+  onClose: () => void;
+}) {
+  const [delta, setDelta] = useState("");
+  const [reason, setReason] = useState("");
+  const [key, setKey] = useState(newKey);
+  const { busy, run } = useAction();
+  return (
+    <Modal title={`Adjust ${record.name}`} onClose={onClose}>
+      <p className="muted">Available: {stock(record.available, record.unit)}</p>
+      <form
+        onSubmit={async (e) => {
+          e.preventDefault();
+          if (
+            await run(
+              () =>
+                api.post(
+                  `/admin/inventory/${record.productId}/adjust`,
+                  { delta: toStock(delta, record.unit), reason },
+                  key,
+                ),
+              "Stock updated",
+            )
+          )
+            onClose();
+        }}
+      >
+        <Field
+          label={`Change (${unitLabel(record.unit)})`}
+          hint="Positive to restock, negative to correct stock."
+        >
+          <input
+            aria-label={`Change (${unitLabel(record.unit)})`}
+            required
+            type="number"
+            step={record.unit === "piece" ? 1 : 0.001}
+            value={delta}
+            onChange={(e) => {
+              setDelta(e.target.value);
+              setKey(newKey());
+            }}
+          />
+        </Field>
+        <Field label="Reason">
+          <textarea
+            aria-label="Reason"
+            required
+            value={reason}
+            onChange={(e) => {
+              setReason(e.target.value);
+              setKey(newKey());
+            }}
+          />
+        </Field>
+        <div className="actions">
+          <Button tone="quiet" onClick={onClose}>
+            Cancel
+          </Button>
+          <Button type="submit" disabled={busy || !Number(delta)}>
+            {busy ? "Saving…" : "Save stock"}
+          </Button>
+        </div>
+      </form>
+    </Modal>
+  );
+}
+export function StockAlerts() {
+  const [open, setOpen] = useState(true);
+  const [offset, setOffset] = useState(0);
+  const { busy, run } = useAction();
+  return (
+    <>
+      <Head title="Low-stock alerts" back="/admin/inventory" />
+      <Switch
+        label="Open alerts"
+        checked={open}
+        onChange={(v) => {
+          setOpen(v);
+          setOffset(0);
+        }}
+      />
+      <Data
+        path={`/admin/stock-alerts${qs({ open: String(open), offset, limit: 50 })}`}
+      >
+        {(items: any[]) => (
+          <>
+            <div className="resource-list">
+              {items.map((a) => (
+                <Card key={a.id}>
+                  <div className="row-between">
+                    <div>
+                      <A
+                        to={`/admin/products/${a.productId}`}
+                        className="item-title"
+                      >
+                        {a.name}
+                      </A>
+                      <p>
+                        {stock(a.availableAtTrigger, a.unit)} remaining · limit{" "}
+                        {stock(a.limitAtTrigger, a.unit)}
+                      </p>
+                      <p className="muted">{dateTime(a.triggeredAt)}</p>
+                      <Badge tone={a.resolvedAt ? "success" : "danger"}>
+                        {a.resolvedAt ? "Restocked" : "Low stock"}
+                      </Badge>
+                    </div>
+                    {!a.acknowledgedAt ? (
+                      <Button
+                        tone="quiet"
+                        disabled={busy}
+                        onClick={() =>
+                          run(
+                            () =>
+                              api.post(
+                                `/admin/stock-alerts/${a.id}/acknowledge`,
+                              ),
+                            "Marked seen",
+                          )
+                        }
+                      >
+                        Mark seen
+                      </Button>
+                    ) : (
+                      <Badge>Seen</Badge>
+                    )}
+                  </div>
+                </Card>
+              ))}
+              {!items.length && <Empty>No alerts.</Empty>}
+            </div>
+            <Pagination
+              offset={offset}
+              setOffset={setOffset}
+              count={items.length}
+            />
+          </>
+        )}
+      </Data>
+    </>
+  );
+}
