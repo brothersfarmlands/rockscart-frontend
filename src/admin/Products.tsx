@@ -1,3 +1,4 @@
+import { adminAddress } from "../adminHost";
 import { useState } from "react";
 import { useLocation } from "@tanstack/react-router";
 import { Plus, Search, Trash2 } from "lucide-react";
@@ -160,7 +161,7 @@ function ProductEditor({ record }: { record?: any }) {
           <Confirm
             onConfirm={async () => {
               await api.delete(`/admin/products/${record.id}`);
-              window.location.assign("/admin/products");
+              window.location.assign(adminAddress("/admin/products"));
             }}
           />
         )}
@@ -197,7 +198,7 @@ function ProductEditor({ record }: { record?: any }) {
               if (record) await api.patch(`/admin/products/${record.id}`, body);
               else {
                 const r = await api.post("/admin/products", body);
-                window.location.assign(`/admin/products/${r.id}`);
+                window.location.assign(adminAddress(`/admin/products/${r.id}`));
               }
             })
           ) {
