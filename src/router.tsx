@@ -25,6 +25,7 @@ import {
   History,
 } from "./admin/Overview";
 import { A } from "./admin/ui";
+import { adminAddress, adminRoute, onAdminHost } from "./adminHost";
 const client = new QueryClient({
   defaultOptions: {
     queries: { retry: 1, staleTime: 10_000, refetchOnWindowFocus: true },
@@ -310,4 +311,17 @@ export const router = createRouter({
   routeTree: root.addChildren([home, admin.addChildren(routes)]),
   defaultPreload: "intent",
   scrollRestoration: true,
+  // admin.rockscart.com shows the staff portal at the root of the site.
+  rewrite: onAdminHost
+    ? {
+        input: ({ url }) => {
+          url.pathname = adminRoute(url.pathname);
+          return url;
+        },
+        output: ({ url }) => {
+          url.pathname = adminAddress(url.pathname);
+          return url;
+        },
+      }
+    : undefined,
 });

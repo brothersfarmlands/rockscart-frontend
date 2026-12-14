@@ -20,6 +20,7 @@ import {
   homeFor,
   mayAccess,
 } from "./api";
+import { adminAddress, websiteHome } from "../adminHost";
 import { sections } from "./Overview";
 import { A, Button, ErrorNote, Field } from "./ui";
 export function Portal() {
@@ -119,10 +120,10 @@ export function Portal() {
               </A>
             ))}
           </nav>
-          <A to="/" className="visit-site">
+          <a href={websiteHome} className="visit-site">
             Visit website
             <ChevronRight size={16} />
-          </A>
+          </a>
         </aside>
       )}
       <main className="portal-main">
@@ -164,9 +165,9 @@ function Login() {
   const [busy, setBusy] = useState(false);
   return (
     <main className="login-page">
-      <A to="/" className="login-brand">
+      <a href={websiteHome} className="login-brand">
         <Logo className="login-logo" />
-      </A>
+      </a>
       <div className="login-form">
         <div className="login-heading">
           <ShieldCheck size={28} />
@@ -201,7 +202,7 @@ function Login() {
               qc.clear();
               const s = await login(email.trim(), password);
               const home = homeFor(s.profile.roles);
-              if (home) window.location.assign(home);
+              if (home) window.location.assign(adminAddress(home));
             } catch (e) {
               setError(e);
             } finally {
@@ -245,10 +246,10 @@ function Login() {
               : `Sign in as ${role === "admin" ? "Super Admin" : "Rider"}`}
           </Button>
         </form>
-        <A to="/" className="login-back">
+        <a href={websiteHome} className="login-back">
           Back to RocksCart
           <ChevronRight size={15} />
-        </A>
+        </a>
       </div>
     </main>
   );
