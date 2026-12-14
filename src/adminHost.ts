@@ -28,5 +28,9 @@ export const websiteHome = onAdminHost ? "https://www.rockscart.com" : "/";
 // Old /admin/... links on the admin site: show the clean address instead.
 if (onAdminHost && ADMIN.test(window.location.pathname)) {
   const { pathname, search, hash } = window.location;
-  window.history.replaceState(window.history.state, "", adminAddress(pathname) + search + hash);
+  window.history.replaceState(
+    window.history.state,
+    "",
+    adminAddress(pathname) + search + hash,
+  );
 }
