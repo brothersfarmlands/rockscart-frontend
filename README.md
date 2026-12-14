@@ -51,3 +51,10 @@ Upload the resulting `dist/` to any static host. Configure a fallback to `index.
 - Real existing backend API + PostgreSQL 17: sign-in/wrong-password; category and sub-category creation; product + image + ₹29 pack; inventory correction to 1 piece and limit 2 alert; alert acknowledgment; rider account; customer order; assignment and packing; rider isolation; out-for-delivery; mandatory photo; delivered state and Super Admin private photo view.
 - API read-back confirmed delivery terms, coupons, published page creation/edit, banner upload/edit, chat response, variety-group membership and support/search settings. CSV export and sign-out worked.
 - Screen layouts checked at 320px, 390px and 1280px with no sideways overflow or page errors. No real Android/iPhone hardware or deployed host was tested.
+
+## Live sites
+
+- www.rockscart.com: the one-page company website (edit `src/website/content.ts`)
+- admin.rockscart.com: the staff portal (served at the root of that domain)
+
+Vercel deploys every push to `main`.
