@@ -8,6 +8,7 @@ import {
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { Toaster } from "sonner";
 import { Website } from "./website/Website";
+import { DeleteAccountPage, PrivacyPage, TermsPage } from "./website/Legal";
 import { Portal } from "./admin/Portal";
 import { ResourceScreen } from "./admin/ResourceScreen";
 import { Products, ProductPage } from "./admin/Products";
@@ -72,6 +73,24 @@ const home = createRoute({
       "Freshness at your doorstep",
       "Meet RocksCart: fresh vegetables, fruits, pulses, oils and rice. Download the app for Android and iPhone.",
     ),
+});
+const privacy = createRoute({
+  getParentRoute: () => root,
+  path: "/privacy",
+  component: PrivacyPage,
+  head: () => meta("Privacy Policy", "How RocksCart collects, uses and protects your personal data."),
+});
+const terms = createRoute({
+  getParentRoute: () => root,
+  path: "/terms",
+  component: TermsPage,
+  head: () => meta("Terms & Conditions", "The terms for ordering from RocksCart."),
+});
+const deleteAccount = createRoute({
+  getParentRoute: () => root,
+  path: "/delete-account",
+  component: DeleteAccountPage,
+  head: () => meta("Delete your account", "How to delete your RocksCart account and what happens to your data."),
 });
 const admin = createRoute({
   getParentRoute: () => root,
@@ -308,7 +327,7 @@ const routes = [
   ),
 ];
 export const router = createRouter({
-  routeTree: root.addChildren([home, admin.addChildren(routes)]),
+  routeTree: root.addChildren([home, privacy, terms, deleteAccount, admin.addChildren(routes)]),
   defaultPreload: "intent",
   scrollRestoration: true,
   // admin.rockscart.com shows the staff portal at the root of the site.
