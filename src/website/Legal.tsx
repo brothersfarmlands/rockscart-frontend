@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import { Logo } from "../Logo";
 import { contact } from "./content";
 
-const updated = "15 December 2026";
+const updated = "26 December 2026";
 const email = contact.email;
 
 function LegalPage({ title, children }: { title: string; children: ReactNode }) {
@@ -67,7 +67,7 @@ export function PrivacyPage() {
       <ul>
         <li>Razorpay (payments), SMS providers (login codes), Google Firebase (Google sign-in and notifications).</li>
         <li>Our hosting and storage providers (Render, Supabase), which store data on our behalf.</li>
-        <li>Our delivery riders, who see your name, address and phone number for the orders they deliver.</li>
+        <li>Our packers, who see your name and address, and our delivery riders, who also see your phone number, for the orders they handle.</li>
       </ul>
       <p>We may also share information when the law requires it.</p>
       <h2>How long we keep it</h2>
@@ -109,29 +109,30 @@ export function TermsPage() {
       <h2>Your account</h2>
       <ul>
         <li>You sign in with your mobile number or Google account and are responsible for orders placed from it.</li>
-        <li>Please give a correct delivery address and a phone number where you can be reached.</li>
+        <li>Please give a correct delivery address, a phone number where you can be reached and an email address. Both are needed to order.</li>
       </ul>
       <h2>Prices and products</h2>
       <ul>
-        <li>Prices follow daily market rates and may change. The price at checkout is the price you pay.</li>
+        <li>Prices follow daily market rates and may change. A delivery fee, handling fee or other charges may apply and are shown on the bill before you pay. The price at checkout is the price you pay.</li>
         <li>Fresh produce is natural: weight can vary by up to ±10%, and pictures are for illustration.</li>
         <li>If an item runs out after you order, we refund it or contact you for a replacement.</li>
       </ul>
       <h2>Delivery</h2>
       <ul>
-        <li>We deliver to the areas shown in the app. Delivery times are estimates and can change with traffic or weather.</li>
+        <li>We deliver only to the sectors and societies listed in the app. Delivery times are estimates and can change with traffic or weather.</li>
         <li>Our rider may take a photo at delivery as proof that the order arrived.</li>
       </ul>
       <h2>Payments</h2>
       <ul>
-        <li>You can pay cash on delivery or online (UPI, card, net banking) through Razorpay.</li>
-        <li>Unpaid online orders are cancelled automatically after 30 minutes.</li>
+        <li>All orders are paid online in advance (UPI, card, net banking) through Razorpay. We do not take cash on delivery.</li>
+        <li>Orders that are not paid are closed automatically after 30 minutes.</li>
       </ul>
       <h2>Cancellations, returns and refunds</h2>
       <ul>
-        <li>You can cancel an order before it is packed, from the order screen.</li>
+        <li>To cancel an order, contact our support team through Help & Support in the app. An order cannot be cancelled from the app itself.</li>
         <li>Report damaged, missing or poor-quality items within 24 hours of delivery through Help & Support.</li>
-        <li>Approved refunds for online payments go back to the original payment method within 5–7 working days.</li>
+        <li>When a paid order is cancelled, charges such as travelling and managing charges may be deducted from the refund. You see the refund amount and each deduction in the app.</li>
+        <li>Approved refunds go back to the original payment method within 5–7 working days.</li>
       </ul>
       <h2>Coupons</h2>
       <p>Coupons cannot be combined, have minimum order values and expiry dates, and can be withdrawn at any time.</p>
@@ -162,7 +163,7 @@ export function DeleteAccountPage() {
         <li>Go to <strong>Profile → Account Privacy</strong>.</li>
         <li>Tap <strong>Delete account</strong> and confirm.</li>
       </ol>
-      <p>If an order is still on its way, wait until it is delivered or cancel it first.</p>
+      <p>If an order is still on its way, wait until it is delivered or contact support to cancel it first.</p>
       <h2>By email</h2>
       <p>
         Can't use the app? Email <Mail /> from any address with the subject "Delete my account" and the mobile number

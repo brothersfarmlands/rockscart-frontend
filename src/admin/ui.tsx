@@ -21,7 +21,7 @@ import {
   X,
 } from "lucide-react";
 import { api, qs } from "./api";
-import { statusLabel } from "./format";
+import { statusLabel, type Charge } from "./format";
 export function Button({
   tone = "primary",
   children,
@@ -183,14 +183,21 @@ export function ErrorNote({
     </div>
   );
 }
+/** `every`: ask again after this many milliseconds, for screens that must stay up to date by themselves. */
 export function Data({
   path,
+  every,
   children,
 }: {
   path: string;
+  every?: number;
   children: (data: any) => ReactNode;
 }) {
-  const q = useQuery({ queryKey: [path], queryFn: () => api.get(path) });
+  const q = useQuery({
+    queryKey: [path],
+    queryFn: () => api.get(path),
+    refetchInterval: every,
+  });
   if (q.isPending)
     return (
       <div className="loading" role="status">
@@ -198,7 +205,8 @@ export function Data({
         Loading…
       </div>
     );
-  if (q.isError) return <ErrorNote error={q.error} retry={() => q.refetch()} />;
+  if (q.data === undefined)
+    return <ErrorNote error={q.error} retry={() => q.refetch()} />;
   return <>{children(q.data)}</>;
 }
 export function useAction() {
@@ -290,9 +298,13 @@ export function Modal({
 }
 export function Confirm({
   label = "Delete",
+  text = "This cannot be undone.",
+  icon = true,
   onConfirm,
 }: {
   label?: string;
+  text?: string;
+  icon?: boolean;
   onConfirm: () => Promise<unknown>;
 }) {
   const [open, setOpen] = useState(false);
@@ -300,12 +312,12 @@ export function Confirm({
   return (
     <>
       <Button tone="danger" onClick={() => setOpen(true)}>
-        <Trash2 size={16} />
+        {icon && <Trash2 size={16} />}
         {label}
       </Button>
       {open && (
         <Modal title={`${label}?`} onClose={() => setOpen(false)}>
-          <p>This cannot be undone.</p>
+          <p>{text}</p>
           <div className="actions">
             <Button tone="quiet" onClick={() => setOpen(false)}>
               Keep
@@ -484,6 +496,76 @@ export function MediaPicker({
             }}
           </Data>
         </Modal>
+      )}
+    </div>
+  );
+}
+export interface ChargeRow {
+  name: string;
+  amount: string;
+}
+export const chargeRows = (list: Charge[] = []): ChargeRow[] =>
+  list.map((c) => ({ name: c.name, amount: String(c.amountPaise / 100) }));
+/** What the rows mean, without lines that have no name. */
+export const rowCharges = (rows: ChargeRow[]): Charge[] =>
+  rows
+    .filter((r) => r.name.trim())
+    .map((r) => ({
+      name: r.name.trim(),
+      amountPaise: Math.round(Number(r.amount || 0) * 100),
+    }));
+/** Named amounts that can be added, changed and removed. */
+export function ChargesEditor({
+  rows,
+  onChange,
+  addLabel,
+}: {
+  rows: ChargeRow[];
+  onChange: (rows: ChargeRow[]) => void;
+  addLabel: string;
+}) {
+  const set = (i: number, change: Partial<ChargeRow>) =>
+    onChange(rows.map((r, n) => (n === i ? { ...r, ...change } : r)));
+  return (
+    <div className="charges-editor">
+      {rows.map((r, i) => (
+        <div className="charge-row" key={i}>
+          <input
+            aria-label={`Charge ${i + 1} name`}
+            placeholder="Name"
+            required
+            maxLength={40}
+            value={r.name}
+            onChange={(e) => set(i, { name: e.target.value })}
+          />
+          <span aria-hidden>₹</span>
+          <input
+            aria-label={`Charge ${i + 1} amount (₹)`}
+            type="number"
+            inputMode="decimal"
+            required
+            min="0"
+            step="0.01"
+            value={r.amount}
+            onChange={(e) => set(i, { amount: e.target.value })}
+          />
+          <Button
+            tone="quiet"
+            aria-label={`Remove ${r.name || "charge"}`}
+            onClick={() => onChange(rows.filter((_, n) => n !== i))}
+          >
+            <Trash2 size={16} />
+          </Button>
+        </div>
+      ))}
+      {rows.length < 10 && (
+        <Button
+          tone="quiet"
+          onClick={() => onChange([...rows, { name: "", amount: "" }])}
+        >
+          <Plus size={16} />
+          {addLabel}
+        </Button>
       )}
     </div>
   );

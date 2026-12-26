@@ -2,7 +2,7 @@ import { useState } from "react";
 import { useLocation } from "@tanstack/react-router";
 import { Plus, Search } from "lucide-react";
 import { api, getSession, qs } from "./api";
-import { addressLine, dateTime, money } from "./format";
+import { addressLine, count, dateTime, money } from "./format";
 import {
   A,
   Badge,
@@ -19,11 +19,16 @@ import {
   useAction,
 } from "./ui";
 export function Staff() {
-  const [edit, setEdit] = useState<any>(undefined);
+  const [edit, setEdit] = useState<any>(null);
+  const [adding, setAdding] = useState<"packer" | "rider" | null>(null);
   return (
     <>
-      <Head title="Staff & riders">
-        <Button onClick={() => setEdit(null)}>
+      <Head title="Packers and riders">
+        <Button onClick={() => setAdding("packer")}>
+          <Plus size={16} />
+          Add packer
+        </Button>
+        <Button onClick={() => setAdding("rider")}>
           <Plus size={16} />
           Add rider
         </Button>
@@ -42,12 +47,16 @@ export function Staff() {
                       <Badge>
                         {s.roles.includes("super_admin")
                           ? "Super Admin"
-                          : "Rider"}
+                          : s.roles.includes("packer")
+                            ? "Packer"
+                            : "Rider"}
                       </Badge>
                       <Badge tone={s.active ? "success" : "danger"}>
                         {s.active ? "Active" : "Blocked"}
                       </Badge>
-                      <span>{s.activeOrders} active orders</span>
+                      {s.roles.includes("rider") && (
+                        <span>{s.activeOrders} active orders</span>
+                      )}
                     </div>
                   </div>
                   <Button tone="quiet" onClick={() => setEdit(s)}>
@@ -59,17 +68,27 @@ export function Staff() {
           </div>
         )}
       </Data>
-      {edit !== undefined && (
-        <StaffEditor record={edit} onClose={() => setEdit(undefined)} />
+      {(edit || adding) && (
+        <StaffEditor
+          record={edit}
+          kind={adding ?? "rider"}
+          onClose={() => {
+            setEdit(null);
+            setAdding(null);
+          }}
+        />
       )}
     </>
   );
 }
 function StaffEditor({
   record,
+  kind,
   onClose,
 }: {
   record: any;
+  /** Who is being added when there is no record yet. */
+  kind: "packer" | "rider";
   onClose: () => void;
 }) {
   const [name, setName] = useState(record?.name || "");
@@ -78,7 +97,7 @@ function StaffEditor({
   const [password, setPassword] = useState("");
   const { busy, run } = useAction();
   return (
-    <Modal title={record ? "Edit staff" : "Add rider"} onClose={onClose}>
+    <Modal title={record ? `Edit ${record.name}` : `Add ${kind}`} onClose={onClose}>
       <form
         onSubmit={async (e) => {
           e.preventDefault();
@@ -89,7 +108,7 @@ function StaffEditor({
             await run(() =>
               record
                 ? api.patch(`/admin/accounts/${record.id}`, body)
-                : api.post("/admin/riders", body),
+                : api.post(`/admin/${kind}s`, body),
             )
           )
             onClose();
@@ -234,7 +253,7 @@ export function CustomerPage() {
           <div className="metrics">
             <Card>
               <small>Orders</small>
-              <strong>{c.orderCount}</strong>
+              <strong>{count(c.orderCount)}</strong>
             </Card>
             <Card>
               <small>Delivered spend</small>

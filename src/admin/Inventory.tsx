@@ -21,13 +21,13 @@ export function Inventory() {
   const [edit, setEdit] = useState<any>(null);
   return (
     <>
-      <Head title="Stock">
+      <Head title="Inventory">
         <A to="/admin/stock-alerts" className="btn btn-quiet">
-          Low-stock alerts
+          Low inventory
         </A>
       </Head>
       <Switch
-        label="Low stock only"
+        label="Low inventory only"
         checked={low}
         onChange={(v) => {
           setLow(v);
@@ -50,10 +50,10 @@ export function Inventory() {
                       >
                         {p.name}
                       </A>
-                      {p.isLowStock && <Badge tone="danger">Low stock</Badge>}
+                      {p.isLowStock && <Badge tone="danger">Low inventory</Badge>}
                     </div>
                     <Button tone="quiet" onClick={() => setEdit(p)}>
-                      Adjust stock
+                      Update inventory
                     </Button>
                   </div>
                   <dl className="stock-values">
@@ -76,7 +76,7 @@ export function Inventory() {
                   </dl>
                 </Card>
               ))}
-              {!items.length && <Empty>No stock found.</Empty>}
+              {!items.length && <Empty>No products found.</Empty>}
             </div>
             <Pagination
               offset={offset}
@@ -102,7 +102,7 @@ function AdjustStock({
   const [key, setKey] = useState(newKey);
   const { busy, run } = useAction();
   return (
-    <Modal title={`Adjust ${record.name}`} onClose={onClose}>
+    <Modal title={`Update inventory: ${record.name}`} onClose={onClose}>
       <p className="muted">Available: {stock(record.available, record.unit)}</p>
       <form
         onSubmit={async (e) => {
@@ -115,7 +115,7 @@ function AdjustStock({
                   { delta: toStock(delta, record.unit), reason },
                   key,
                 ),
-              "Stock updated",
+              "Inventory updated",
             )
           )
             onClose();
@@ -123,7 +123,7 @@ function AdjustStock({
       >
         <Field
           label={`Change (${unitLabel(record.unit)})`}
-          hint="Positive to restock, negative to correct stock."
+          hint="Write 5 to add 5, or -5 to take 5 away."
         >
           <input
             aria-label={`Change (${unitLabel(record.unit)})`}
@@ -153,7 +153,7 @@ function AdjustStock({
             Cancel
           </Button>
           <Button type="submit" disabled={busy || !Number(delta)}>
-            {busy ? "Saving…" : "Save stock"}
+            {busy ? "Saving…" : "Save inventory"}
           </Button>
         </div>
       </form>
@@ -166,7 +166,7 @@ export function StockAlerts() {
   const { busy, run } = useAction();
   return (
     <>
-      <Head title="Low-stock alerts" back="/admin/inventory" />
+      <Head title="Low inventory" back="/admin/inventory" />
       <Switch
         label="Open alerts"
         checked={open}
@@ -197,7 +197,7 @@ export function StockAlerts() {
                       </p>
                       <p className="muted">{dateTime(a.triggeredAt)}</p>
                       <Badge tone={a.resolvedAt ? "success" : "danger"}>
-                        {a.resolvedAt ? "Restocked" : "Low stock"}
+                        {a.resolvedAt ? "Restocked" : "Low inventory"}
                       </Badge>
                     </div>
                     {!a.acknowledgedAt ? (

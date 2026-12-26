@@ -319,9 +319,9 @@ function ProductEditor({ record }: { record?: any }) {
                     onChange={(e) => setRating(Number(e.target.value))}
                   />
                 </Field>
-                <Field label="More types group">
+                <Field label="Product variety">
                   <input
-                    aria-label="More types group"
+                    aria-label="Product variety"
                     value={group}
                     onChange={(e) => setGroup(e.target.value)}
                   />
@@ -391,7 +391,7 @@ function ProductEditor({ record }: { record?: any }) {
                     <strong>{p.label}</strong>
                     <p>
                       {money(p.pricePaise)} <s>{money(p.mrpPaise)}</s> ·{" "}
-                      {stock(p.stockUsage, unit)} stock per pack
+                      {stock(p.stockUsage, unit)} per pack
                     </p>
                   </div>
                   <Button tone="quiet" onClick={() => setEditPack(p)}>
@@ -420,10 +420,10 @@ function ProductEditor({ record }: { record?: any }) {
           </div>
           <aside>
             <section className="form-section">
-              <h2>Stock & visibility</h2>
-              <Field label="Stock measured in">
+              <h2>Inventory and visibility</h2>
+              <Field label="Measured in">
                 <select
-                  aria-label="Stock measured in"
+                  aria-label="Measured in"
                   value={unit}
                   disabled={Boolean(record)}
                   onChange={(e) => setUnit(e.target.value)}
@@ -433,9 +433,9 @@ function ProductEditor({ record }: { record?: any }) {
                   <option value="piece">Pieces</option>
                 </select>
               </Field>
-              <Field label={`Low-stock limit (${unitLabel(unit)})`}>
+              <Field label={`Low-inventory limit (${unitLabel(unit)})`}>
                 <input
-                  aria-label={`Low-stock limit (${unitLabel(unit)})`}
+                  aria-label={`Low-inventory limit (${unitLabel(unit)})`}
                   type="number"
                   min="0"
                   step={unit === "piece" ? "1" : "0.001"}
@@ -460,7 +460,7 @@ function ProductEditor({ record }: { record?: any }) {
                     </div>
                   </dl>
                   <A to="/admin/inventory" className="back-link">
-                    Adjust stock
+                    Update inventory
                   </A>
                   <Switch
                     label="Visible to customers"
@@ -469,9 +469,9 @@ function ProductEditor({ record }: { record?: any }) {
                   />
                 </>
               ) : (
-                <Field label={`Opening stock (${unitLabel(unit)})`}>
+                <Field label={`Opening inventory (${unitLabel(unit)})`}>
                   <input
-                    aria-label={`Opening stock (${unitLabel(unit)})`}
+                    aria-label={`Opening inventory (${unitLabel(unit)})`}
                     type="number"
                     min="0"
                     step={unit === "piece" ? "1" : "0.001"}
@@ -590,9 +590,9 @@ function PackEditor({
             onChange={(e) => setMrp(Number(e.target.value))}
           />
         </Field>
-        <Field label={`Stock per pack (${unitLabel(unit)})`}>
+        <Field label={`Quantity per pack (${unitLabel(unit)})`}>
           <input
-            aria-label={`Stock per pack (${unitLabel(unit)})`}
+            aria-label={`Quantity per pack (${unitLabel(unit)})`}
             disabled={Boolean(record?.id)}
             required
             type="number"

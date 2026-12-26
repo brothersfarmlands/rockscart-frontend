@@ -19,14 +19,17 @@ import {
   Dashboard,
   More,
   Notifications,
-  Pricing,
   SettingsScreen,
   Reports,
   Refunds,
   History,
 } from "./admin/Overview";
+import { FeesAndCharges } from "./admin/Fees";
+import { DeliveryAreas } from "./admin/Areas";
+import { Deliveries, DeliveryPage } from "./admin/Rider";
+import { PackerOrder, PackerOrders } from "./admin/Packer";
 import { A } from "./admin/ui";
-import { adminAddress, adminRoute, onAdminHost } from "./adminHost";
+import { adminAddress, adminRoute, hostPortal } from "./adminHost";
 const client = new QueryClient({
   defaultOptions: {
     queries: { retry: 1, staleTime: 10_000, refetchOnWindowFocus: true },
@@ -116,7 +119,7 @@ const routes = [
     head: () =>
       meta(
         "Staff sign in",
-        "Sign in to the RocksCart Super Admin or Rider portal.",
+        "Sign in to the RocksCart Super Admin, Packer or Rider portal.",
         true,
       ),
   }),
@@ -181,8 +184,8 @@ const routes = [
     component: StockAlerts,
     head: () =>
       meta(
-        "Low-stock alerts",
-        "Review RocksCart per-product low-stock alerts.",
+        "Low inventory",
+        "Review RocksCart products that are running low.",
         true,
       ),
   }),
@@ -214,8 +217,8 @@ const routes = [
     component: Staff,
     head: () =>
       meta(
-        "Staff and riders",
-        "Manage RocksCart rider accounts and staff access.",
+        "Packers and riders",
+        "Manage RocksCart packer and rider accounts.",
         true,
       ),
   }),
@@ -240,11 +243,11 @@ const routes = [
   createRoute({
     getParentRoute: () => admin,
     path: "pricing",
-    component: Pricing,
+    component: FeesAndCharges,
     head: () =>
       meta(
-        "Delivery terms",
-        "Manage RocksCart delivery fees and add-items window.",
+        "Fees and charges",
+        "Manage RocksCart delivery fees, other charges and refund deductions.",
         true,
       ),
   }),
@@ -282,22 +285,46 @@ const routes = [
     component: History,
     head: () =>
       meta(
-        "History of changes",
-        "Read the RocksCart administration audit history.",
+        "Activity log",
+        "Who changed what in the RocksCart admin portal.",
         true,
       ),
   }),
   createRoute({
     getParentRoute: () => admin,
+    path: "areas",
+    component: DeliveryAreas,
+    head: () =>
+      meta(
+        "Delivery areas",
+        "Manage the sectors and societies RocksCart delivers to.",
+        true,
+      ),
+  }),
+  createRoute({
+    getParentRoute: () => admin,
+    path: "packer/orders",
+    component: PackerOrders,
+    head: () => meta("Orders to pack", "RocksCart Packer orders.", true),
+  }),
+  createRoute({
+    getParentRoute: () => admin,
+    path: "packer/orders/$id",
+    component: PackerOrder,
+    head: () =>
+      meta("Pack order", "RocksCart Packer order details and riders.", true),
+  }),
+  createRoute({
+    getParentRoute: () => admin,
     path: "rider/orders",
-    component: () => <Orders rider />,
+    component: Deliveries,
     head: () =>
       meta("My deliveries", "RocksCart Rider assigned deliveries.", true),
   }),
   createRoute({
     getParentRoute: () => admin,
     path: "rider/orders/$id",
-    component: () => <OrderPage rider />,
+    component: DeliveryPage,
     head: () =>
       meta(
         "Rider delivery",
@@ -330,8 +357,8 @@ export const router = createRouter({
   routeTree: root.addChildren([home, privacy, terms, deleteAccount, admin.addChildren(routes)]),
   defaultPreload: "intent",
   scrollRestoration: true,
-  // admin.rockscart.com shows the staff portal at the root of the site.
-  rewrite: onAdminHost
+  // admin., packer. and rider.rockscart.com show their portal at the root of the site.
+  rewrite: hostPortal
     ? {
         input: ({ url }) => {
           url.pathname = adminRoute(url.pathname);

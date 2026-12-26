@@ -19,10 +19,24 @@ import {
   logout,
   homeFor,
   mayAccess,
+  portalFor,
+  ApiError,
 } from "./api";
-import { adminAddress, websiteHome } from "../adminHost";
+import {
+  adminAddress,
+  loginPortal,
+  portalUrl,
+  websiteHome,
+  type PortalKind,
+} from "../adminHost";
+import { AlertBar } from "./AlertBar";
 import { sections } from "./Overview";
 import { A, Button, ErrorNote, Field } from "./ui";
+const names: Record<PortalKind, string> = {
+  admin: "Super Admin",
+  packer: "Packer",
+  rider: "Rider",
+};
 export function Portal() {
   const session = useSyncExternalStore(subscribe, getSession, () => null);
   const qc = useQueryClient();
@@ -32,8 +46,10 @@ export function Portal() {
     setMenu(false);
   }, [path]);
   if (!session) return <Login />;
+  const portal = portalFor(session.profile.roles);
   const home = homeFor(session.profile.roles);
-  if (!home) return <Login />;
+  if (!portal || !home || (loginPortal && portal !== loginPortal))
+    return <Login />;
   if (
     !mayAccess(session.profile.roles, path) &&
     path !== "/admin" &&
@@ -48,25 +64,25 @@ export function Portal() {
         </A>
       </div>
     );
-  const rider = !session.profile.roles.includes("super_admin");
-  if ((path === "/admin" || path === "/admin/login") && rider)
+  const staff = portal !== "admin";
+  if ((path === "/admin" || path === "/admin/login") && staff)
     return (
       <div className="access-page">
         <Truck size={32} />
-        <h1>Rider portal</h1>
+        <h1>{names[portal]} portal</h1>
         <A to={home} className="btn btn-primary">
-          My deliveries
+          {portal === "rider" ? "My deliveries" : "Orders"}
           <ChevronRight size={17} />
         </A>
       </div>
     );
   return (
-    <div className={`portal ${rider ? "rider-portal" : ""}`}>
+    <div className={`portal ${staff ? "staff-portal" : ""}`}>
       <header className="portal-header">
         <A to={home} className="portal-brand">
           <Logo variant="icon" />
           <strong>RocksCart</strong>
-          <small>{rider ? "Rider" : "Super Admin"}</small>
+          <small>{names[portal]}</small>
         </A>
         <div className="header-actions">
           <A
@@ -88,7 +104,7 @@ export function Portal() {
           >
             <LogOut size={20} />
           </Button>
-          {!rider && (
+          {!staff && (
             <Button
               tone="quiet"
               className="mobile-menu"
@@ -100,7 +116,7 @@ export function Portal() {
           )}
         </div>
       </header>
-      {!rider && (
+      {!staff && (
         <aside className={`sidebar ${menu ? "sidebar-open" : ""}`}>
           <span className="sidebar-label">YOUR STORE</span>
           <nav aria-label="Admin navigation">
@@ -127,9 +143,10 @@ export function Portal() {
         </aside>
       )}
       <main className="portal-main">
+        {!staff && <AlertBar />}
         <Outlet />
       </main>
-      {!rider && (
+      {!staff && (
         <nav className="bottom-nav" aria-label="Quick navigation">
           {[
             sections[0],
@@ -157,12 +174,17 @@ export function Portal() {
 }
 function Login() {
   const qc = useQueryClient();
-  const [role, setRole] = useState("admin");
+  const [role, setRole] = useState<PortalKind>(loginPortal ?? "admin");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [show, setShow] = useState(false);
   const [error, setError] = useState<unknown>(null);
   const [busy, setBusy] = useState(false);
+  /** The website this login does belong to, when the server turned it away here. */
+  const own =
+    error instanceof ApiError && error.code === "wrong_portal"
+      ? (error.details as { portal: PortalKind }).portal
+      : null;
   return (
     <main className="login-page">
       <a href={websiteHome} className="login-brand">
@@ -171,27 +193,24 @@ function Login() {
       <div className="login-form">
         <div className="login-heading">
           <ShieldCheck size={28} />
-          <h1>Staff sign in</h1>
+          <h1>{loginPortal ? `${names[role]} sign in` : "Staff sign in"}</h1>
           <p>Welcome to your RocksCart store.</p>
         </div>
-        <div className="role-tabs" role="tablist" aria-label="Portal role">
-          <Button
-            tone="quiet"
-            role="tab"
-            aria-selected={role === "admin"}
-            onClick={() => setRole("admin")}
-          >
-            Super Admin
-          </Button>
-          <Button
-            tone="quiet"
-            role="tab"
-            aria-selected={role === "rider"}
-            onClick={() => setRole("rider")}
-          >
-            Rider
-          </Button>
-        </div>
+        {!loginPortal && (
+          <div className="role-tabs" role="tablist" aria-label="Portal role">
+            {(Object.keys(names) as PortalKind[]).map((r) => (
+              <Button
+                tone="quiet"
+                role="tab"
+                key={r}
+                aria-selected={role === r}
+                onClick={() => setRole(r)}
+              >
+                {names[r]}
+              </Button>
+            ))}
+          </div>
+        )}
         <form
           onSubmit={async (e) => {
             e.preventDefault();
@@ -200,7 +219,7 @@ function Login() {
             setError(null);
             try {
               qc.clear();
-              const s = await login(email.trim(), password);
+              const s = await login(email.trim(), password, role);
               const home = homeFor(s.profile.roles);
               if (home) window.location.assign(adminAddress(home));
             } catch (e) {
@@ -240,10 +259,16 @@ function Login() {
             </div>
           </Field>
           {Boolean(error) && <ErrorNote error={error} />}
+          {own && loginPortal && (
+            <a href={portalUrl(own)} className="btn btn-quiet w-full other-portal">
+              Open the {names[own]} website
+              <ChevronRight size={16} />
+            </a>
+          )}
           <Button type="submit" disabled={busy} className="w-full">
             {busy
               ? "Signing in…"
-              : `Sign in as ${role === "admin" ? "Super Admin" : "Rider"}`}
+              : `Sign in as ${names[role]}`}
           </Button>
         </form>
         <a href={websiteHome} className="login-back">
