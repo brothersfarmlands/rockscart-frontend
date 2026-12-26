@@ -32,7 +32,7 @@ import {
 } from "../adminHost";
 import { useInstall } from "../install";
 import { AlertBar } from "./AlertBar";
-import { sections } from "./Overview";
+import { placeOf, quick, sections } from "./menu";
 import { A, Button, ErrorNote, Field } from "./ui";
 const names: Record<PortalKind, string> = {
   admin: "Super Admin",
@@ -68,6 +68,7 @@ export function Portal() {
       </div>
     );
   const staff = portal !== "admin";
+  const place = staff ? null : placeOf(path);
   if ((path === "/admin" || path === "/admin/login") && staff)
     return (
       <div className="access-page">
@@ -133,12 +134,7 @@ export function Portal() {
               <A
                 to={s.path}
                 key={s.path}
-                className={
-                  path === s.path ||
-                  (s.path !== "/admin" && path.startsWith(`${s.path}/`))
-                    ? "active"
-                    : ""
-                }
+                className={place?.section === s ? "active" : ""}
               >
                 <s.icon size={18} />
                 <span>{s.name}</span>
@@ -153,28 +149,36 @@ export function Portal() {
       )}
       <main className="portal-main">
         {!staff && <AlertBar />}
+        {place?.onTab && (
+          <nav className="section-tabs" aria-label={place.section.name}>
+            {place.section.tabs!.map((t) => (
+              <A
+                to={t.path}
+                key={t.path}
+                className={t === place.tab ? "active" : ""}
+              >
+                {t.name}
+              </A>
+            ))}
+          </nav>
+        )}
         <Outlet />
       </main>
       {!staff && (
         <nav className="bottom-nav" aria-label="Quick navigation">
-          {[
-            sections[0],
-            sections[1],
-            sections[2],
-            sections[3],
-            { path: "/admin/more", name: "More", icon: Menu },
-          ].map(
-            (s) =>
-              s && (
-                <A
-                  key={s.path}
-                  to={s.path}
-                  className={path === s.path ? "active" : ""}
-                >
-                  <s.icon size={20} />
-                  <span>{s.name === "Overview" ? "Home" : s.name}</span>
-                </A>
-              ),
+          {[...quick, { path: "/admin/more", name: "More", short: "", icon: Menu }].map(
+            (s) => (
+              <A
+                key={s.path}
+                to={s.path}
+                className={
+                  place?.section === s || path === s.path ? "active" : ""
+                }
+              >
+                <s.icon size={20} />
+                <span>{s.short || s.name}</span>
+              </A>
+            ),
           )}
         </nav>
       )}

@@ -1,20 +1,6 @@
 import { useState } from "react";
-import {
-  Bike,
-  Boxes,
-  ChartNoAxesCombined,
-  ChevronRight,
-  ClipboardList,
-  FileText,
-  IndianRupee,
-  Layers,
-  MapPin,
-  MessageCircle,
-  Package,
-  Settings,
-  Tag,
-  Users,
-} from "lucide-react";
+import { ChevronRight } from "lucide-react";
+import { quick, sections } from "./menu";
 import { api, getSession, portalFor, qs } from "./api";
 import { count, dateOnly, dateTime, money, csvCell } from "./format";
 import {
@@ -31,27 +17,6 @@ import {
   Status,
   useAction,
 } from "./ui";
-export const sections = [
-  { path: "/admin", name: "Overview", icon: ChartNoAxesCombined },
-  { path: "/admin/orders", name: "Orders", icon: ClipboardList },
-  { path: "/admin/products", name: "Products", icon: Package },
-  { path: "/admin/inventory", name: "Inventory", icon: Boxes },
-  { path: "/admin/stock-alerts", name: "Low inventory", icon: Boxes },
-  { path: "/admin/categories", name: "Categories", icon: Layers },
-  { path: "/admin/variety-groups", name: "Product varieties", icon: Layers },
-  { path: "/admin/coupons", name: "Coupons", icon: Tag },
-  { path: "/admin/banners", name: "Banners", icon: FileText },
-  { path: "/admin/pricing", name: "Fees and charges", icon: IndianRupee },
-  { path: "/admin/areas", name: "Delivery areas", icon: MapPin },
-  { path: "/admin/staff", name: "Packers and riders", icon: Bike },
-  { path: "/admin/customers", name: "Customers", icon: Users },
-  { path: "/admin/chatbot-rules", name: "Chatbot replies", icon: MessageCircle },
-  { path: "/admin/pages", name: "App pages", icon: FileText },
-  { path: "/admin/settings", name: "Settings", icon: Settings },
-  { path: "/admin/reports", name: "Sales reports", icon: ChartNoAxesCombined },
-  { path: "/admin/refunds", name: "Refunds", icon: Tag },
-  { path: "/admin/history", name: "Activity log", icon: ClipboardList },
-];
 /** "variety_group" as people read it: "Variety group". */
 const sentence = (s: string) =>
   s && (s[0]!.toUpperCase() + s.slice(1)).replaceAll("_", " ");
@@ -150,19 +115,14 @@ export function More() {
       <Head title="More" />
       <div className="more-menu">
         {sections
-          .filter(
-            (s) =>
-              ![
-                "/admin",
-                "/admin/orders",
-                "/admin/products",
-                "/admin/inventory",
-              ].includes(s.path),
-          )
+          .filter((s) => !quick.includes(s))
           .map((s) => (
             <A to={s.path} key={s.path}>
               <s.icon size={20} />
-              <span>{s.name}</span>
+              <span>
+                {s.name}
+                {s.tabs && <small>{s.tabs.map((t) => t.name).join(", ")}</small>}
+              </span>
               <ChevronRight size={18} />
             </A>
           ))}

@@ -170,7 +170,7 @@ const routes = [
   createRoute({
     getParentRoute: () => admin,
     path: "inventory",
-    component: Inventory,
+    component: () => <Inventory />,
     head: () =>
       meta(
         "Inventory",
@@ -180,8 +180,19 @@ const routes = [
   }),
   createRoute({
     getParentRoute: () => admin,
-    path: "stock-alerts",
+    path: "stock-alerts/history",
     component: StockAlerts,
+    head: () =>
+      meta(
+        "Low inventory alerts",
+        "When RocksCart products ran low and were restocked.",
+        true,
+      ),
+  }),
+  createRoute({
+    getParentRoute: () => admin,
+    path: "stock-alerts",
+    component: () => <Inventory low />,
     head: () =>
       meta(
         "Low inventory",

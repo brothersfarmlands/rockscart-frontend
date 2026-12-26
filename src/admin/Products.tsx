@@ -28,6 +28,7 @@ import {
   MediaPicker,
   Modal,
   Pagination,
+  ProductPhoto,
   Switch,
   useAction,
 } from "./ui";
@@ -61,7 +62,8 @@ export function Products() {
               {items.map((p) => (
                 <Card key={p.id}>
                   <div className="row-between">
-                    <div>
+                    <ProductPhoto src={p.image} />
+                    <div className="grow">
                       <A to={`/admin/products/${p.id}`} className="item-title">
                         {p.name}
                       </A>

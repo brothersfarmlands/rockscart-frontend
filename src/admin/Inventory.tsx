@@ -12,28 +12,38 @@ import {
   Head,
   Modal,
   Pagination,
+  ProductPhoto,
   Switch,
   useAction,
 } from "./ui";
-export function Inventory() {
-  const [low, setLow] = useState(false);
+const views = [
+  { path: "/admin/inventory", name: "All products" },
+  { path: "/admin/stock-alerts", name: "Low inventory" },
+];
+/** Stock of every product, or only of those running low. */
+export function Inventory({ low = false }: { low?: boolean }) {
   const [offset, setOffset] = useState(0);
   const [edit, setEdit] = useState<any>(null);
   return (
     <>
       <Head title="Inventory">
-        <A to="/admin/stock-alerts" className="btn btn-quiet">
-          Low inventory
-        </A>
+        {low && (
+          <A to="/admin/stock-alerts/history" className="btn btn-quiet">
+            Alert history
+          </A>
+        )}
       </Head>
-      <Switch
-        label="Low inventory only"
-        checked={low}
-        onChange={(v) => {
-          setLow(v);
-          setOffset(0);
-        }}
-      />
+      <div className="chips">
+        {views.map((v) => (
+          <A
+            to={v.path}
+            key={v.path}
+            className={low === (v === views[1]) ? "active" : ""}
+          >
+            {v.name}
+          </A>
+        ))}
+      </div>
       <Data
         path={`/admin/inventory${qs({ low: low ? "true" : undefined, offset, limit: 50 })}`}
       >
@@ -43,7 +53,8 @@ export function Inventory() {
               {items.map((p) => (
                 <Card key={p.productId}>
                   <div className="row-between">
-                    <div>
+                    <ProductPhoto src={p.image} />
+                    <div className="grow">
                       <A
                         className="item-title"
                         to={`/admin/products/${p.productId}`}
@@ -76,7 +87,9 @@ export function Inventory() {
                   </dl>
                 </Card>
               ))}
-              {!items.length && <Empty>No products found.</Empty>}
+              {!items.length && <Empty>
+                  {low ? "Nothing is running low." : "No products found."}
+                </Empty>}
             </div>
             <Pagination
               offset={offset}
@@ -166,7 +179,7 @@ export function StockAlerts() {
   const { busy, run } = useAction();
   return (
     <>
-      <Head title="Low inventory" back="/admin/inventory" />
+      <Head title="Low inventory alerts" back="/admin/stock-alerts" />
       <Switch
         label="Open alerts"
         checked={open}
@@ -184,7 +197,8 @@ export function StockAlerts() {
               {items.map((a) => (
                 <Card key={a.id}>
                   <div className="row-between">
-                    <div>
+                    <ProductPhoto src={a.image} />
+                    <div className="grow">
                       <A
                         to={`/admin/products/${a.productId}`}
                         className="item-title"

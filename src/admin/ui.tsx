@@ -19,6 +19,7 @@ import {
   Trash2,
   Upload,
   X,
+  Package,
 } from "lucide-react";
 import { api, qs } from "./api";
 import { statusLabel, type Charge } from "./format";
@@ -155,6 +156,14 @@ export function Switch({
       />
       <span>{label}</span>
     </label>
+  );
+}
+/** A product's picture beside its name in a list. */
+export function ProductPhoto({ src }: { src: string | null }) {
+  return (
+    <span className="product-photo">
+      {src ? <img src={src} alt="" loading="lazy" /> : <Package size={24} />}
+    </span>
   );
 }
 export function Empty({
