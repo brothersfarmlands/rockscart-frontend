@@ -15,7 +15,11 @@ export function portalOfHost(hostname: string): PortalKind | null {
     : null;
 }
 const hostname = typeof window === "undefined" ? "" : window.location.hostname;
-export const hostPortal = portalOfHost(hostname);
+// A test copy lives on an address of its own, so its build says which portal it is.
+const { VITE_PORTAL, VITE_PORTAL_URL } = import.meta.env;
+export const hostPortal =
+  portalOfHost(hostname) ??
+  (VITE_PORTAL ? portalOfHost(VITE_PORTAL) : null);
 export const onRocksCart = /(^|\.)rockscart\.com$/.test(hostname);
 /** The only kind of login this address takes; null on test addresses, where the person chooses. */
 export const loginPortal: PortalKind | null =
@@ -49,7 +53,11 @@ export function adminRoute(path: string, portal = hostPortal): string {
 
 /** Where a login that belongs to another portal should go. */
 export const portalUrl = (portal: PortalKind) =>
-  onRocksCart ? `https://${portal}.rockscart.com` : "/admin/login";
+  onRocksCart
+    ? `https://${portal}.rockscart.com`
+    : VITE_PORTAL_URL
+      ? VITE_PORTAL_URL.replace("*", portal)
+      : "/admin/login";
 
 /** Where "back to the website" links go: the shop, when on a staff site. */
 export const websiteHome = hostPortal ? "https://www.rockscart.com" : "/";
