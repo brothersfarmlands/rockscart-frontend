@@ -4,6 +4,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import {
   Bell,
   ChevronRight,
+  Download,
   Eye,
   EyeOff,
   LogOut,
@@ -29,6 +30,7 @@ import {
   websiteHome,
   type PortalKind,
 } from "../adminHost";
+import { useInstall } from "../install";
 import { AlertBar } from "./AlertBar";
 import { sections } from "./Overview";
 import { A, Button, ErrorNote, Field } from "./ui";
@@ -41,6 +43,7 @@ export function Portal() {
   const session = useSyncExternalStore(subscribe, getSession, () => null);
   const qc = useQueryClient();
   const path = useLocation({ select: (s) => s.pathname });
+  const install = useInstall();
   const [menu, setMenu] = useState(false);
   useEffect(() => {
     setMenu(false);
@@ -85,6 +88,12 @@ export function Portal() {
           <small>{names[portal]}</small>
         </A>
         <div className="header-actions">
+          {install && (
+            <Button tone="quiet" aria-label="Install app" onClick={install}>
+              <Download size={20} />
+              <span className="install-label">Install app</span>
+            </Button>
+          )}
           <A
             to="/admin/notifications"
             className="icon-link"
