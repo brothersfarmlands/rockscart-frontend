@@ -1150,11 +1150,30 @@ details summary {
   display: flex;
   align-items: center;
   gap: 11px;
-  padding: 10px 12px;
-  border-radius: 6px;
-  font-size: 13px;
+  padding: 8px 12px;
+  border-radius: 8px;
+  font-size: 14px;
   font-weight: 700;
   color: var(--muted-foreground);
+}
+.sidebar nav > a img {
+  width: 30px;
+  height: 30px;
+}
+.page-image {
+  width: 68px;
+  height: 68px;
+}
+.more-menu > a img {
+  width: 46px;
+  height: 46px;
+}
+.metric img {
+  position: absolute;
+  right: 12px;
+  bottom: 12px;
+  width: 52px;
+  height: 52px;
 }
 .sidebar nav > a.active,
 .sidebar nav > a:hover {

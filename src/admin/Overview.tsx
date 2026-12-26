@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { ChevronRight } from "lucide-react";
-import { quick, sections } from "./menu";
+import { imageOf, quick, sections } from "./menu";
 import { api, getSession, portalFor, qs } from "./api";
 import { count, dateOnly, dateTime, money, csvCell } from "./format";
 import {
@@ -34,36 +34,43 @@ export function Dashboard() {
               {[
                 {
                   label: "Customers live now",
+                  image: imageOf("/admin/customers"),
                   value: count(s.customersLive),
                   to: "/admin/customers",
                 },
                 {
                   label: "Placed",
+                  image: imageOf("/admin/orders"),
                   value: s.orders.placed,
                   to: "/admin/orders",
                 },
                 {
                   label: "Packed",
+                  image: imageOf("/admin/products"),
                   value: s.orders.packed,
                   to: "/admin/orders",
                 },
                 {
                   label: "Out for delivery",
+                  image: imageOf("/admin/staff"),
                   value: s.orders.outForDelivery,
                   to: "/admin/orders",
                 },
                 {
                   label: "Delivered today",
+                  image: imageOf("/admin/areas"),
                   value: s.orders.deliveredToday,
                   to: "/admin/orders",
                 },
                 {
                   label: "Sales today",
+                  image: imageOf("/admin/reports"),
                   value: money(s.orders.salesTodayPaise),
                   to: "/admin/reports",
                 },
                 {
                   label: "Low inventory",
+                  image: imageOf("/admin/inventory"),
                   value: count(s.openLowStockAlerts),
                   to: "/admin/stock-alerts",
                 },
@@ -71,7 +78,7 @@ export function Dashboard() {
                 <A to={m.to} key={m.label} className="metric">
                   <span>{m.label}</span>
                   <strong>{m.value}</strong>
-                  <ChevronRight size={17} />
+                  {m.image && <img src={m.image} alt="" />}
                 </A>
               ))}
             </div>
@@ -118,7 +125,7 @@ export function More() {
           .filter((s) => !quick.includes(s))
           .map((s) => (
             <A to={s.path} key={s.path}>
-              <s.icon size={20} />
+              <img src={s.image} alt="" />
               <span>
                 {s.name}
                 {s.tabs && <small>{s.tabs.map((t) => t.name).join(", ")}</small>}

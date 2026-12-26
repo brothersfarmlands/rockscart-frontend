@@ -136,7 +136,7 @@ export function Portal() {
                 key={s.path}
                 className={place?.section === s ? "active" : ""}
               >
-                <s.icon size={18} />
+                <img src={s.image} alt="" />
                 <span>{s.name}</span>
               </A>
             ))}

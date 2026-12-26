@@ -7,7 +7,7 @@ import {
   type ReactNode,
 } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Link } from "@tanstack/react-router";
+import { Link, useLocation } from "@tanstack/react-router";
 import { toast } from "sonner";
 import {
   Check,
@@ -22,6 +22,7 @@ import {
   Package,
 } from "lucide-react";
 import { api, qs } from "./api";
+import { imageOf } from "./menu";
 import { statusLabel, type Charge } from "./format";
 export function Button({
   tone = "primary",
@@ -66,9 +67,11 @@ export function Head({
   children?: ReactNode;
   back?: string;
 }) {
+  const image = imageOf(useLocation({ select: (s) => s.pathname }));
   return (
     <div className="page-head">
-      <div>
+      {image && !back && <img src={image} alt="" className="page-image" />}
+      <div className="grow">
         {back && (
           <A to={back} className="back-link">
             <ChevronLeft size={16} />
