@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useLocation } from "@tanstack/react-router";
+import { useParams } from "@tanstack/react-router";
 import { Bike, Check } from "lucide-react";
 import { api, qs } from "./api";
 import { addressLine, dateTime } from "./format";
@@ -117,10 +117,7 @@ function Accept({ id }: { id: string }) {
   );
 }
 export function DeliveryPage() {
-  const id =
-    useLocation({ select: (s) => s.pathname })
-      .split("/")
-      .at(-1) || "";
+  const { id = "" } = useParams({ strict: false });
   const { busy, run } = useAction();
   const base = `/rider/orders/${id}`;
   return (

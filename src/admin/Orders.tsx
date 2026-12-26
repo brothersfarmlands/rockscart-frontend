@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useLocation } from "@tanstack/react-router";
+import { useParams } from "@tanstack/react-router";
 import { Bike } from "lucide-react";
 import { api, qs } from "./api";
 import {
@@ -119,10 +119,7 @@ export function Orders() {
   );
 }
 export function OrderPage() {
-  const id =
-    useLocation({ select: (s) => s.pathname })
-      .split("/")
-      .at(-1) || "";
+  const { id = "" } = useParams({ strict: false });
   return (
     <Data path={`/admin/orders/${id}`} every={LIVE}>
       {(o) => <OrderDetail order={o} />}

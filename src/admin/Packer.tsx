@@ -1,6 +1,6 @@
 import { useState } from "react";
-import { useLocation } from "@tanstack/react-router";
-import { Bike, MessageCircle, PackageCheck, PackageX } from "lucide-react";
+import { useNavigate, useParams } from "@tanstack/react-router";
+import { Bike, MessageCircle, PackageCheck, PackageX, UserX } from "lucide-react";
 import { api, qs } from "./api";
 import { addressLine, dateTime } from "./format";
 import {
@@ -26,10 +26,11 @@ import {
   useAction,
 } from "./ui";
 const BASE = "/admin/packer/orders";
-const isOpen = (status: string) => ["placed", "packed"].includes(status);
+/** The tab the packer was on, so going back from an order returns to it. */
+let lastTab = "placed";
 /** Paid orders to pack. Nothing here shows an amount of money, and the server does not send one. */
 export function PackerOrders() {
-  const [status, setStatus] = useState("placed");
+  const [status, setStatus] = useState(lastTab);
   const [offset, setOffset] = useState(0);
   return (
     <>
@@ -43,6 +44,7 @@ export function PackerOrders() {
           ["delivered", "Delivered"],
         ]}
         onChange={(v) => {
+          lastTab = v;
           setStatus(v);
           setOffset(0);
         }}
@@ -75,7 +77,7 @@ export function PackerOrders() {
                       <Badge tone="sun">Admin told</Badge>
                     </div>
                   )}
-                  {isOpen(o.status) &&
+                  {o.status === "packed" &&
                     (o.rider ? (
                       <RiderTimer job={o.rider} />
                     ) : (
@@ -109,11 +111,9 @@ interface Told {
   whatsappUrl: string | null;
 }
 export function PackerOrder() {
-  const id =
-    useLocation({ select: (s) => s.pathname })
-      .split("/")
-      .at(-1) || "";
-  const [riders, setRiders] = useState(false);
+  const { id = "" } = useParams({ strict: false });
+  const [dialog, setDialog] = useState<"choose" | "remove" | null>(null);
+  const navigate = useNavigate();
   const [told, setTold] = useState<Told | null>(null);
   const { busy, run } = useAction();
   const base = `/packer/orders/${id}`;
@@ -134,7 +134,7 @@ export function PackerOrder() {
           <ItemsSection
             items={o.items}
             extra={(i) =>
-              isOpen(o.status) &&
+              o.status === "placed" &&
               (o.alerts.some((a: any) => a.itemId === i.id) ? (
                 <Badge tone="sun">Not available · admin told</Badge>
               ) : (
@@ -150,7 +150,21 @@ export function PackerOrder() {
             }
           />
           <AddressSection address={o.address} />
-          {isOpen(o.status) && (
+          {o.status === "placed" && (
+            <div className="stack-actions">
+              <Button
+                disabled={busy}
+                onClick={async () => {
+                  if (await run(() => api.post(`${base}/pack`), "Order packed"))
+                    void navigate({ to: BASE });
+                }}
+              >
+                <PackageCheck size={16} />
+                Mark packed
+              </Button>
+            </div>
+          )}
+          {o.status === "packed" && (
             <section className="form-section">
               <h2>Rider</h2>
               {o.rider ? (
@@ -164,17 +178,6 @@ export function PackerOrder() {
                 <p className="muted">No rider chosen yet.</p>
               )}
               <div className="stack-actions">
-                {o.status === "placed" && (
-                  <Button
-                    disabled={busy}
-                    onClick={() =>
-                      run(() => api.post(`${base}/pack`), "Order packed")
-                    }
-                  >
-                    <PackageCheck size={16} />
-                    Mark packed
-                  </Button>
-                )}
                 {o.rider && !o.rider.acceptedAt && (
                   <NoRider
                     acceptBy={o.rider.acceptBy}
@@ -182,28 +185,63 @@ export function PackerOrder() {
                     onPress={() => tell("no-rider")}
                   />
                 )}
-                <Button
-                  tone={o.rider || o.status === "placed" ? "quiet" : "primary"}
-                  onClick={() => setRiders(true)}
-                >
-                  <Bike size={16} />
-                  {o.rider ? "Choose another rider" : "Choose rider"}
-                </Button>
+                {o.rider ? (
+                  <Button tone="quiet" onClick={() => setDialog("remove")}>
+                    <UserX size={16} />
+                    Remove {o.rider.name}
+                  </Button>
+                ) : (
+                  <Button onClick={() => setDialog("choose")}>
+                    <Bike size={16} />
+                    Choose rider
+                  </Button>
+                )}
               </div>
             </section>
           )}
-          {!isOpen(o.status) && o.rider && (
+          {!["placed", "packed"].includes(o.status) && o.rider && (
             <section className="form-section">
               <h2>Rider</h2>
               <p>{o.rider.name}</p>
             </section>
           )}
-          {riders && (
+          {dialog === "remove" && o.rider && (
+            <Modal
+              title={`Remove ${o.rider.name}?`}
+              onClose={() => setDialog(null)}
+            >
+              <p>
+                Order #{o.number} goes away from {o.rider.name}, and you can
+                choose a rider again.
+              </p>
+              <div className="actions">
+                <Button tone="quiet" onClick={() => setDialog(null)}>
+                  Keep
+                </Button>
+                <Button
+                  tone="danger"
+                  disabled={busy}
+                  onClick={async () => {
+                    if (
+                      await run(
+                        () => api.post(`${base}/remove-rider`),
+                        `${o.rider.name} removed`,
+                      )
+                    )
+                      setDialog("choose");
+                  }}
+                >
+                  Remove rider
+                </Button>
+              </div>
+            </Modal>
+          )}
+          {dialog === "choose" && o.status === "packed" && (
             <ChooseRider
               source="/packer/riders"
               path={`${base}/assign`}
               current={o.rider?.id}
-              onClose={() => setRiders(false)}
+              onClose={() => setDialog(null)}
             />
           )}
           {told && (
