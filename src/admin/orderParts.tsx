@@ -1,8 +1,8 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { BellRing, Camera, Clock, MapPin, Phone } from "lucide-react";
-import { toast } from "sonner";
 import { api } from "./api";
 import { addressLine, countdown, dateTime } from "./format";
+import { PhotoPicker } from "./PhotoPicker";
 import { Badge, Button, Data, Empty, Field, Modal, useAction } from "./ui";
 /** How often the order screens ask the server for news. */
 export const LIVE = 10_000;
@@ -155,6 +155,7 @@ function DeliveryDialog({
   onClose: () => void;
 }) {
   const [photo, setPhoto] = useState<File | null>(null);
+  const [picking, setPicking] = useState(false);
   const [preview, setPreview] = useState("");
   const [note, setNote] = useState("");
   const { busy, run } = useAction();
@@ -167,6 +168,16 @@ function DeliveryDialog({
     setPreview(url);
     return () => URL.revokeObjectURL(url);
   }, [photo]);
+  if (picking)
+    return (
+      <PhotoPicker
+        onPhoto={(p) => {
+          setPhoto(p);
+          setPicking(false);
+        }}
+        onClose={() => setPicking(false)}
+      />
+    );
   return (
     <Modal title="Confirm delivery" onClose={onClose}>
       <form
@@ -180,23 +191,6 @@ function DeliveryDialog({
             onClose();
         }}
       >
-        <Field label="Delivery photo">
-          <input
-            aria-label="Delivery photo"
-            type="file"
-            accept="image/jpeg,image/png,image/webp"
-            capture="environment"
-            required
-            onChange={(e) => {
-              const file = e.target.files?.[0];
-              if (file && file.size > 8 * 1024 * 1024) {
-                toast.error("Photo must be 8 MB or smaller.");
-                e.target.value = "";
-                setPhoto(null);
-              } else setPhoto(file || null);
-            }}
-          />
-        </Field>
         {preview && (
           <img
             className="delivery-photo"
@@ -204,6 +198,15 @@ function DeliveryDialog({
             alt="Delivery preview"
           />
         )}
+        <div className="stack-actions photo-actions">
+          <Button
+            tone={photo ? "quiet" : "primary"}
+            onClick={() => setPicking(true)}
+          >
+            <Camera size={18} />
+            {photo ? "Change photo" : "Add photo"}
+          </Button>
+        </div>
         <Field label="Delivery note">
           <textarea
             aria-label="Delivery note"
