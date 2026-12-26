@@ -48,6 +48,11 @@ export const statusLabel = (s: string) =>
     delivered: "Delivered",
     cancelled: "Cancelled",
   })[s] || s.replaceAll("_", " ");
+/** Placed with UPI or card, and the money has not arrived yet. */
+export const awaitingOnlinePayment = (o: {
+  payments?: { method: string; status: string }[];
+}) =>
+  (o.payments ?? []).some((p) => p.method !== "cod" && p.status === "pending");
 export const addressLine = (a: Record<string, unknown>) =>
   ["house", "street", "landmark", "city", "state", "pincode"]
     .map((k) => a[k])

@@ -3,7 +3,13 @@ import { useLocation } from "@tanstack/react-router";
 import { Bike, Camera, MapPin, Phone } from "lucide-react";
 import { toast } from "sonner";
 import { api, qs } from "./api";
-import { addressLine, dateTime, money, statusLabel } from "./format";
+import {
+  addressLine,
+  awaitingOnlinePayment,
+  dateTime,
+  money,
+  statusLabel,
+} from "./format";
 import {
   A,
   Button,
@@ -132,6 +138,7 @@ function OrderDetail({
   const { busy, run } = useAction();
   const base = `${prefix}/${o.id}`;
   const pending = ["placed", "packed", "out_for_delivery"].includes(o.status);
+  const unpaid = pending && awaitingOnlinePayment(o);
   return (
     <>
       <Head
@@ -235,6 +242,12 @@ function OrderDetail({
                 <strong>{money(o.dueOnDeliveryPaise)}</strong>
               </div>
             )}
+            {unpaid && (
+              <div className="alert-strip" role="status">
+                Waiting for the customer's online payment. You can pack this
+                order once it is paid.
+              </div>
+            )}
             {!rider && o.customer && (
               <A to={`/admin/customers/${o.customer.id}`} className="back-link">
                 Customer: {o.customer.name || o.customer.phone}
@@ -280,7 +293,7 @@ function OrderDetail({
             <div className="stack-actions">
               {!rider && o.status === "placed" && (
                 <Button
-                  disabled={busy}
+                  disabled={busy || unpaid}
                   onClick={() =>
                     run(() => api.post(`${base}/pack`), "Order packed")
                   }
@@ -290,7 +303,7 @@ function OrderDetail({
               )}
               {o.status === "packed" && (rider || o.riderId) && (
                 <Button
-                  disabled={busy}
+                  disabled={busy || unpaid}
                   onClick={() =>
                     run(
                       () => api.post(`${base}/${rider ? "start" : "dispatch"}`),
@@ -308,7 +321,7 @@ function OrderDetail({
                   Deliver with photo
                 </Button>
               )}
-              {!rider && ["placed", "packed"].includes(o.status) && (
+              {!rider && pending && (
                 <Confirm
                   label="Cancel order"
                   onConfirm={() => api.post(`${base}/cancel`, {})}

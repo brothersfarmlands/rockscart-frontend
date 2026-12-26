@@ -112,7 +112,15 @@ export async function request<T = any>(
     path != "/auth/staff/login" &&
     path != "/auth/refresh"
   ) {
-    if (await refresh()) {
+    const renewed = await refresh();
+    // Only a refused session signs staff out. When the server was just unreachable or restarting, they stay signed in.
+    if (!renewed && session)
+      throw new ApiError(
+        0,
+        "offline",
+        "Cannot reach the server. Check your connection and try again.",
+      );
+    if (renewed) {
       const next = session;
       if (next) {
         headers.set("Authorization", `Bearer ${next.accessToken}`);
