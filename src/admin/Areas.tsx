@@ -1,6 +1,7 @@
 import { useState } from "react";
-import { Plus } from "lucide-react";
-import { api } from "./api";
+import { Check, Mail, Phone, Plus, Undo2 } from "lucide-react";
+import { api, qs } from "./api";
+import { dateTime } from "./format";
 import {
   Badge,
   Button,
@@ -10,6 +11,7 @@ import {
   Field,
   Head,
   Modal,
+  Pagination,
   Switch,
   useAction,
 } from "./ui";
@@ -120,6 +122,110 @@ export function DeliveryAreas() {
         )}
       </Data>
       {edit && <AreaEditor edit={edit} onClose={() => setEdit(null)} />}
+    </>
+  );
+}
+/** Customers who were told "We don't deliver in your area yet": who they are and where they live. */
+export function AreaRequests() {
+  const [done, setDone] = useState(false);
+  const [offset, setOffset] = useState(0);
+  const { busy, run } = useAction();
+  return (
+    <>
+      <Head title="Area requests">
+        <Button
+          tone="quiet"
+          onClick={() => {
+            setDone(!done);
+            setOffset(0);
+          }}
+        >
+          {done ? "Show waiting" : "Show done"}
+        </Button>
+      </Head>
+      <p className="greeting">
+        {done
+          ? "Requests you have marked as done."
+          : "These customers want to order, but they live outside your delivery areas."}
+      </p>
+      <Data path={`${BASE}/requests${qs({ done: String(done), limit: 50, offset })}`}>
+        {(d: any) => (
+          <div className="resource-list">
+            {!done && d.places.length > 0 && (
+              <Card>
+                <h2>Where they live</h2>
+                <div className="society-list">
+                  {d.places.map((p: any) => (
+                    <Badge key={`${p.sector}, ${p.city}`}>
+                      {p.sector}, {p.city}: {p.customers}{" "}
+                      {p.customers === 1 ? "customer" : "customers"}
+                    </Badge>
+                  ))}
+                </div>
+              </Card>
+            )}
+            {d.items.map((r: any) => (
+              <Card key={r.id}>
+                <div className="row-between">
+                  <div>
+                    <h2>{r.name || "Customer"}</h2>
+                    <p>
+                      {r.society}, {r.sector}, {r.city}
+                    </p>
+                    <p className="muted">{dateTime(r.requestedAt)}</p>
+                  </div>
+                  <Button
+                    tone="quiet"
+                    disabled={busy}
+                    onClick={() =>
+                      run(
+                        () =>
+                          api.patch(`${BASE}/requests/${r.id}`, {
+                            done: !done,
+                          }),
+                        done ? "Moved back to waiting" : "Marked as done",
+                      )
+                    }
+                  >
+                    {done ? <Undo2 size={16} /> : <Check size={16} />}
+                    {done ? "Not done" : "Mark as done"}
+                  </Button>
+                </div>
+                <div className="actions">
+                  {r.phone ? (
+                    <a href={`tel:${r.phone}`} className="btn btn-quiet">
+                      <Phone size={16} />
+                      {r.phone}
+                    </a>
+                  ) : (
+                    <span className="muted">No phone number yet</span>
+                  )}
+                  {r.email ? (
+                    <a href={`mailto:${r.email}`} className="btn btn-quiet">
+                      <Mail size={16} />
+                      {r.email}
+                    </a>
+                  ) : (
+                    <span className="muted">No email yet</span>
+                  )}
+                </div>
+              </Card>
+            ))}
+            {!d.items.length && (
+              <Empty>
+                {done ? "Nothing marked as done." : "No one is waiting."}
+              </Empty>
+            )}
+            {(offset > 0 || d.items.length === 50) && (
+              <Pagination
+                offset={offset}
+                setOffset={setOffset}
+                count={d.items.length}
+              />
+            )}
+          </div>
+        )}
+      </Data>
     </>
   );
 }

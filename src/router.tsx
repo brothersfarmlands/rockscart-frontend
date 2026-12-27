@@ -25,7 +25,7 @@ import {
   History,
 } from "./admin/Overview";
 import { FeesAndCharges } from "./admin/Fees";
-import { DeliveryAreas } from "./admin/Areas";
+import { AreaRequests, DeliveryAreas } from "./admin/Areas";
 import { Deliveries, DeliveryPage } from "./admin/Rider";
 import { PackerOrder, PackerOrders } from "./admin/Packer";
 import { A } from "./admin/ui";
@@ -312,6 +312,17 @@ const routes = [
       meta(
         "Delivery areas",
         "Manage the sectors and societies RocksCart delivers to.",
+        true,
+      ),
+  }),
+  createRoute({
+    getParentRoute: () => admin,
+    path: "area-requests",
+    component: AreaRequests,
+    head: () =>
+      meta(
+        "Area requests",
+        "Customers who live outside the areas RocksCart delivers to.",
         true,
       ),
   }),

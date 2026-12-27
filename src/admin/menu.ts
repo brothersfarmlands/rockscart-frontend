@@ -83,6 +83,7 @@ export const sections: Section[] = [
     image: areas,
     tabs: [
       { path: "/admin/areas", name: "Delivery areas", image: areas },
+      { path: "/admin/area-requests", name: "Area requests", image: customers },
       { path: "/admin/pricing", name: "Fees and charges", image: pricing },
     ],
   },

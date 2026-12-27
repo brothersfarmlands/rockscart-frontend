@@ -184,6 +184,11 @@ export function Notifications() {
                         View low inventory
                       </A>
                     )}
+                    {n.event === "area_request" && (
+                      <A to="/admin/area-requests" className="btn btn-quiet">
+                        View area requests
+                      </A>
+                    )}
                     {!n.read && (
                       <Button
                         tone="quiet"

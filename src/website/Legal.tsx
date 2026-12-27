@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import { Logo } from "../Logo";
 import { contact } from "./content";
 
-const updated = "26 December 2026";
+const updated = "27 December 2026";
 const email = contact.email;
 
 function LegalPage({ title, children }: { title: string; children: ReactNode }) {
@@ -50,6 +50,7 @@ export function PrivacyPage() {
       <ul>
         <li><strong>Account details:</strong> your name, mobile number and, if you sign in with Google, your email address.</li>
         <li><strong>Delivery addresses</strong> you save, including the recipient name and phone number.</li>
+        <li><strong>Your area,</strong> if you tell us that we do not deliver there yet, so that we can contact you when we do.</li>
         <li><strong>Orders:</strong> what you bought, amounts, coupons used, delivery status and the delivery photo our rider takes at your door.</li>
         <li><strong>Payments:</strong> handled by Razorpay. We receive only the payment status and reference, never your card, UPI PIN or bank details.</li>
         <li><strong>Device token</strong> for order notifications, and basic technical logs (such as errors) to keep the service working.</li>
@@ -172,7 +173,7 @@ export function DeleteAccountPage() {
       <h2>What is deleted</h2>
       <ul>
         <li>Your name, mobile number and email address</li>
-        <li>Saved addresses, wishlist, cart and notification settings</li>
+        <li>Saved addresses, the area you asked us to deliver to, wishlist, cart and notification settings</li>
         <li>Your sign-ins on all devices</li>
       </ul>
       <h2>What is kept</h2>
