@@ -14,7 +14,7 @@ import { ResourceScreen } from "./admin/ResourceScreen";
 import { Products, ProductPage } from "./admin/Products";
 import { Inventory, StockAlerts } from "./admin/Inventory";
 import { Orders, OrderPage } from "./admin/Orders";
-import { Staff, Customers, CustomerPage } from "./admin/People";
+import { StaffList, StaffPage, Customers, CustomerPage } from "./admin/People";
 import {
   Dashboard,
   More,
@@ -222,17 +222,20 @@ const routes = [
         true,
       ),
   }),
-  createRoute({
-    getParentRoute: () => admin,
-    path: "staff",
-    component: Staff,
-    head: () =>
-      meta(
-        "Packers and riders",
-        "Manage RocksCart packer and rider accounts.",
-        true,
-      ),
-  }),
+  ...(["packer", "rider"] as const).flatMap((kind) => [
+    createRoute({
+      getParentRoute: () => admin,
+      path: `${kind}s`,
+      component: () => <StaffList kind={kind} />,
+      head: () => meta(kind === "packer" ? "Packers" : "Riders", `Manage RocksCart ${kind} accounts.`, true),
+    }),
+    createRoute({
+      getParentRoute: () => admin,
+      path: `${kind}s/$id`,
+      component: () => <StaffPage kind={kind} />,
+      head: () => meta(kind === "packer" ? "Packer details" : "Rider details", `One RocksCart ${kind} and their orders.`, true),
+    }),
+  ]),
   createRoute({
     getParentRoute: () => admin,
     path: "customers",

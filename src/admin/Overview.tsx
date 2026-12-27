@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { ChevronRight } from "lucide-react";
+import { AdminLogins } from "./People";
 import { imageOf, quick, sections } from "./menu";
 import { api, getSession, portalFor, qs } from "./api";
 import { count, dateOnly, dateTime, money, csvCell } from "./format";
@@ -52,7 +53,7 @@ export function Dashboard() {
                 },
                 {
                   label: "Out for delivery",
-                  image: imageOf("/admin/staff"),
+                  image: imageOf("/admin/riders"),
                   value: s.orders.outForDelivery,
                   to: "/admin/orders",
                 },
@@ -267,6 +268,7 @@ function SettingsForm({ data }: { data: any }) {
   const { busy, run } = useAction();
   return (
     <div className="narrow">
+      <AdminLogins />
       <AlertNumberForm value={data.admin_alerts?.value?.whatsapp ?? null} />
       <form
         className="form-section"

@@ -86,7 +86,16 @@ export const sections: Section[] = [
       { path: "/admin/pricing", name: "Fees and charges", image: pricing },
     ],
   },
-  { path: "/admin/staff", name: "Packers and riders", icon: Bike, image: staff },
+  {
+    path: "/admin/packers",
+    name: "Packers and riders",
+    icon: Bike,
+    image: staff,
+    tabs: [
+      { path: "/admin/packers", name: "Packers", image: products },
+      { path: "/admin/riders", name: "Riders", image: staff },
+    ],
+  },
   { path: "/admin/reports", name: "Sales reports", icon: ChartNoAxesCombined, image: reports },
   {
     path: "/admin/settings",
