@@ -1,5 +1,9 @@
-import type { PortalKind } from "../adminHost";
-export const API = `${(import.meta.env.VITE_API_URL || "http://localhost:3000").replace(/\/$/, "")}/v1`;
+import { onRocksCart, type PortalKind } from "../adminHost";
+// The live sites always use the live server; VITE_API_URL is for test copies and local work.
+const server = onRocksCart
+  ? "https://api.rockscart.com"
+  : import.meta.env.VITE_API_URL || "http://localhost:3000";
+export const API = `${server.replace(/\/$/, "")}/v1`;
 export interface Session {
   accessToken: string;
   refreshToken: string;
