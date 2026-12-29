@@ -15,7 +15,10 @@ const set = (e: InstallEvent | null) => {
 /** Makes admin., packer. and rider. installable, each as an app of its own. The public website is not. */
 export function setUpInstall() {
   if (!hostPortal) return;
-  const link = document.createElement("link");
+  // The page starts with the public website's manifest; a staff site uses its own instead.
+  const link =
+    document.querySelector<HTMLLinkElement>('link[rel="manifest"]') ??
+    document.createElement("link");
   link.rel = "manifest";
   link.href = `/${hostPortal}.webmanifest`;
   document.head.append(link);
