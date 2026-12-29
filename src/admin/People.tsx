@@ -1,8 +1,8 @@
 import { useState } from "react";
-import { useLocation } from "@tanstack/react-router";
+import { useLocation, useParams } from "@tanstack/react-router";
 import { Plus, Search } from "lucide-react";
 import { api, getSession, qs } from "./api";
-import { addressLine, dateTime, money } from "./format";
+import { addressLine, count, dateTime, money } from "./format";
 import {
   A,
   Badge,
@@ -18,58 +18,187 @@ import {
   Status,
   useAction,
 } from "./ui";
-export function Staff() {
-  const [edit, setEdit] = useState<any>(undefined);
+type Kind = "packer" | "rider";
+const people = {
+  packer: { title: "Packers", path: "/admin/packers", done: "packed" },
+  rider: { title: "Riders", path: "/admin/riders", done: "delivered" },
+} as const;
+/** The packers, or the riders, with how many orders each one finished. */
+export function StaffList({ kind }: { kind: Kind }) {
+  const [adding, setAdding] = useState(false);
+  const { title, path, done } = people[kind];
   return (
     <>
-      <Head title="Staff & riders">
-        <Button onClick={() => setEdit(null)}>
+      <Head title={title}>
+        <Button onClick={() => setAdding(true)}>
           <Plus size={16} />
-          Add rider
+          Add {kind}
         </Button>
       </Head>
       <Data path="/admin/staff">
-        {(items: any[]) => (
-          <div className="resource-list">
-            {items.map((s) => (
-              <Card key={s.id}>
-                <div className="row-between">
-                  <div>
-                    <h2>{s.name}</h2>
-                    <p>{s.email}</p>
-                    <p className="muted">{s.phone}</p>
-                    <div className="meta-line">
-                      <Badge>
-                        {s.roles.includes("super_admin")
-                          ? "Super Admin"
-                          : "Rider"}
-                      </Badge>
-                      <Badge tone={s.active ? "success" : "danger"}>
-                        {s.active ? "Active" : "Blocked"}
-                      </Badge>
-                      <span>{s.activeOrders} active orders</span>
+        {(everyone: any[]) => {
+          const items = everyone.filter((s) => s.roles.includes(kind));
+          return (
+            <div className="resource-list">
+              {items.map((s) => (
+                <Card key={s.id}>
+                  <div className="row-between">
+                    <div>
+                      <A to={`${path}/${s.id}`} className="item-title">
+                        {s.name}
+                      </A>
+                      <p className="muted">
+                        {[s.phone, s.email].filter(Boolean).join(" · ")}
+                      </p>
+                      <div className="meta-line">
+                        <ActiveBadge active={s.active} />
+                      </div>
                     </div>
+                    <A to={`${path}/${s.id}`} className="btn btn-quiet">
+                      View details
+                    </A>
                   </div>
-                  <Button tone="quiet" onClick={() => setEdit(s)}>
-                    Edit
-                  </Button>
-                </div>
-              </Card>
-            ))}
-          </div>
-        )}
+                  <dl className="stock-values">
+                    {kind === "rider" && (
+                      <Stat label="Orders right now" value={s.activeOrders} />
+                    )}
+                    <Stat label={`${sentenceCase(done)} today`} value={s[done].today} />
+                    <Stat label={`${sentenceCase(done)} this month`} value={s[done].month} />
+                    <Stat label={`${sentenceCase(done)} in total`} value={s[done].total} />
+                    {kind === "packer" && (
+                      <Stat
+                        label="Reached the customer"
+                        value={s.packed.reachedCustomer}
+                      />
+                    )}
+                  </dl>
+                </Card>
+              ))}
+              {!items.length && <Empty>No {kind}s yet.</Empty>}
+            </div>
+          );
+        }}
       </Data>
-      {edit !== undefined && (
-        <StaffEditor record={edit} onClose={() => setEdit(undefined)} />
-      )}
+      {adding && <StaffEditor kind={kind} onClose={() => setAdding(false)} />}
     </>
+  );
+}
+const sentenceCase = (s: string) => s[0]!.toUpperCase() + s.slice(1);
+function Stat({ label, value }: { label: string; value: number }) {
+  return (
+    <div>
+      <dt>{label}</dt>
+      <dd>{count(value)}</dd>
+    </div>
+  );
+}
+function ActiveBadge({ active }: { active: boolean }) {
+  return (
+    <Badge tone={active ? "success" : "danger"}>
+      {active ? "Active" : "Blocked"}
+    </Badge>
+  );
+}
+/** One packer or rider: details, order counts and their latest orders. */
+export function StaffPage({ kind }: { kind: Kind }) {
+  const { id = "" } = useParams({ strict: false });
+  const [edit, setEdit] = useState(false);
+  const { path, done } = people[kind];
+  return (
+    <Data path={`/admin/staff/${id}`}>
+      {(s) => (
+        <>
+          <Head title={s.name} back={path}>
+            <Button tone="quiet" onClick={() => setEdit(true)}>
+              Edit
+            </Button>
+          </Head>
+          <div className="metrics">
+            {kind === "rider" && (
+              <Count label="Orders right now" value={s.activeOrders} />
+            )}
+            <Count label={`${sentenceCase(done)} today`} value={s[done].today} />
+            <Count label={`${sentenceCase(done)} this month`} value={s[done].month} />
+            <Count label={`${sentenceCase(done)} in total`} value={s[done].total} />
+            {kind === "packer" && (
+              <Count
+                label="Reached the customer"
+                value={s.packed.reachedCustomer}
+              />
+            )}
+          </div>
+          <section className="form-section">
+            <h2>Details</h2>
+            <p>{s.phone || "No phone"}</p>
+            <p>{s.email}</p>
+            <p>Added {dateTime(s.joinedAt)}</p>
+            <ActiveBadge active={s.active} />
+          </section>
+          <section className="form-section">
+            <h2>{kind === "packer" ? "Orders packed" : "Orders"}</h2>
+            {s.orders.map((o: any) => (
+              <div className="sub-row" key={o.id}>
+                <A to={`/admin/orders/${o.id}`}>#{o.number}</A>
+                <span className="muted">{dateTime(o.at)}</span>
+                <Status value={o.status} />
+              </div>
+            ))}
+            {!s.orders.length && <Empty>No orders yet.</Empty>}
+            {s.orders.length === 50 && (
+              <p className="muted">These are the latest 50.</p>
+            )}
+          </section>
+          {edit && (
+            <StaffEditor record={s} kind={kind} onClose={() => setEdit(false)} />
+          )}
+        </>
+      )}
+    </Data>
+  );
+}
+function Count({ label, value }: { label: string; value: number }) {
+  return (
+    <Card>
+      <small>{label}</small>
+      <strong>{count(value)}</strong>
+    </Card>
+  );
+}
+/** The Super Admin logins, shown under Settings. */
+export function AdminLogins() {
+  const [edit, setEdit] = useState<any>(null);
+  return (
+    <section className="form-section">
+      <h2>Admin login</h2>
+      <Data path="/admin/staff">
+        {(everyone: any[]) =>
+          everyone
+            .filter((s) => s.roles.includes("super_admin"))
+            .map((s) => (
+              <div className="sub-row" key={s.id}>
+                <div>
+                  <strong>{s.name}</strong>
+                  <small>{s.email}</small>
+                </div>
+                <Button tone="quiet" onClick={() => setEdit(s)}>
+                  Edit
+                </Button>
+              </div>
+            ))
+        }
+      </Data>
+      {edit && <StaffEditor record={edit} onClose={() => setEdit(null)} />}
+    </section>
   );
 }
 function StaffEditor({
   record,
+  kind = "rider",
   onClose,
 }: {
-  record: any;
+  record?: any;
+  /** Who is being added when there is no record yet. */
+  kind?: Kind;
   onClose: () => void;
 }) {
   const [name, setName] = useState(record?.name || "");
@@ -78,7 +207,7 @@ function StaffEditor({
   const [password, setPassword] = useState("");
   const { busy, run } = useAction();
   return (
-    <Modal title={record ? "Edit staff" : "Add rider"} onClose={onClose}>
+    <Modal title={record ? `Edit ${record.name}` : `Add ${kind}`} onClose={onClose}>
       <form
         onSubmit={async (e) => {
           e.preventDefault();
@@ -89,7 +218,7 @@ function StaffEditor({
             await run(() =>
               record
                 ? api.patch(`/admin/accounts/${record.id}`, body)
-                : api.post("/admin/riders", body),
+                : api.post(`/admin/${kind}s`, body),
             )
           )
             onClose();
@@ -234,7 +363,7 @@ export function CustomerPage() {
           <div className="metrics">
             <Card>
               <small>Orders</small>
-              <strong>{c.orderCount}</strong>
+              <strong>{count(c.orderCount)}</strong>
             </Card>
             <Card>
               <small>Delivered spend</small>

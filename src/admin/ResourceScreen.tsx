@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Plus, Search } from "lucide-react";
 import { api, qs, request } from "./api";
-import { money, dateTime } from "./format";
+import { money, dateTime, toIndiaInput } from "./format";
 import { resources, buildResourcePayload, type Resource } from "./resources";
 import {
   A,
@@ -108,10 +108,7 @@ export function ResourceEditor({
         if (f.kind === "money") v = v === "" ? "" : Number(v) / 100;
         if (f.kind === "list") v = Array.isArray(v) ? v.join(", ") : v;
         if (f.kind === "date" && v) {
-          const d = new Date(v);
-          v = new Date(d.getTime() - d.getTimezoneOffset() * 60000)
-            .toISOString()
-            .slice(0, 16);
+          v = toIndiaInput(v);
         }
         if (f.key === "value" && data.kind === "flat") v = Number(v) / 100;
         if (f.key === "categorySlug") v = data.category || "";

@@ -1,20 +1,9 @@
 import { useState } from "react";
-import {
-  Bike,
-  Boxes,
-  ChartNoAxesCombined,
-  ChevronRight,
-  ClipboardList,
-  FileText,
-  Layers,
-  MessageCircle,
-  Package,
-  Settings,
-  Tag,
-  Users,
-} from "lucide-react";
-import { api, getSession, qs } from "./api";
-import { dateTime, money, csvCell } from "./format";
+import { ChevronRight } from "lucide-react";
+import { AdminLogins } from "./People";
+import { imageOf, quick, sections } from "./menu";
+import { api, getSession, portalFor, qs } from "./api";
+import { count, dateOnly, dateTime, money, csvCell } from "./format";
 import {
   A,
   Badge,
@@ -29,26 +18,9 @@ import {
   Status,
   useAction,
 } from "./ui";
-export const sections = [
-  { path: "/admin", name: "Overview", icon: ChartNoAxesCombined },
-  { path: "/admin/orders", name: "Orders", icon: ClipboardList },
-  { path: "/admin/products", name: "Products", icon: Package },
-  { path: "/admin/inventory", name: "Stock", icon: Boxes },
-  { path: "/admin/stock-alerts", name: "Stock alerts", icon: Boxes },
-  { path: "/admin/categories", name: "Categories", icon: Layers },
-  { path: "/admin/variety-groups", name: "More types groups", icon: Layers },
-  { path: "/admin/coupons", name: "Coupons", icon: Tag },
-  { path: "/admin/banners", name: "Banners", icon: FileText },
-  { path: "/admin/pricing", name: "Delivery terms", icon: Bike },
-  { path: "/admin/staff", name: "Staff & riders", icon: Bike },
-  { path: "/admin/customers", name: "Customers", icon: Users },
-  { path: "/admin/chatbot-rules", name: "Chat answers", icon: MessageCircle },
-  { path: "/admin/pages", name: "Pages", icon: FileText },
-  { path: "/admin/settings", name: "Settings", icon: Settings },
-  { path: "/admin/reports", name: "Sales reports", icon: ChartNoAxesCombined },
-  { path: "/admin/refunds", name: "Refunds", icon: Tag },
-  { path: "/admin/history", name: "History of changes", icon: ClipboardList },
-];
+/** "variety_group" as people read it: "Variety group". */
+const sentence = (s: string) =>
+  s && (s[0]!.toUpperCase() + s.slice(1)).replaceAll("_", " ");
 export function Dashboard() {
   return (
     <>
@@ -56,46 +28,58 @@ export function Dashboard() {
       <p className="greeting">
         Welcome back, {getSession()?.profile.name || "Super Admin"}.
       </p>
-      <Data path="/admin/summary">
+      <Data path="/admin/summary" every={15_000}>
         {(s) => (
           <>
             <div className="metrics">
               {[
                 {
+                  label: "Customers live now",
+                  image: imageOf("/admin/customers"),
+                  value: count(s.customersLive),
+                  to: "/admin/customers",
+                },
+                {
                   label: "Placed",
+                  image: imageOf("/admin/orders"),
                   value: s.orders.placed,
                   to: "/admin/orders",
                 },
                 {
                   label: "Packed",
+                  image: imageOf("/admin/products"),
                   value: s.orders.packed,
                   to: "/admin/orders",
                 },
                 {
                   label: "Out for delivery",
+                  image: imageOf("/admin/riders"),
                   value: s.orders.outForDelivery,
                   to: "/admin/orders",
                 },
                 {
                   label: "Delivered today",
+                  image: imageOf("/admin/areas"),
                   value: s.orders.deliveredToday,
                   to: "/admin/orders",
                 },
                 {
                   label: "Sales today",
+                  image: imageOf("/admin/reports"),
                   value: money(s.orders.salesTodayPaise),
                   to: "/admin/reports",
                 },
                 {
-                  label: "Low-stock alerts",
-                  value: s.openLowStockAlerts,
+                  label: "Low inventory",
+                  image: imageOf("/admin/inventory"),
+                  value: count(s.openLowStockAlerts),
                   to: "/admin/stock-alerts",
                 },
               ].map((m) => (
                 <A to={m.to} key={m.label} className="metric">
                   <span>{m.label}</span>
                   <strong>{m.value}</strong>
-                  <ChevronRight size={17} />
+                  {m.image && <img src={m.image} alt="" />}
                 </A>
               ))}
             </div>
@@ -109,7 +93,7 @@ export function Dashboard() {
         )}
       </Data>
       <h2 className="section-title">Recent orders</h2>
-      <Data path="/admin/orders?limit=5">
+      <Data path="/admin/orders?limit=5" every={15_000}>
         {(items: any[]) => (
           <div className="resource-list">
             {items.map((o) => (
@@ -139,19 +123,14 @@ export function More() {
       <Head title="More" />
       <div className="more-menu">
         {sections
-          .filter(
-            (s) =>
-              ![
-                "/admin",
-                "/admin/orders",
-                "/admin/products",
-                "/admin/inventory",
-              ].includes(s.path),
-          )
+          .filter((s) => !quick.includes(s))
           .map((s) => (
             <A to={s.path} key={s.path}>
-              <s.icon size={20} />
-              <span>{s.name}</span>
+              <img src={s.image} alt="" />
+              <span>
+                {s.name}
+                {s.tabs && <small>{s.tabs.map((t) => t.name).join(", ")}</small>}
+              </span>
               <ChevronRight size={18} />
             </A>
           ))}
@@ -162,7 +141,9 @@ export function More() {
 export function Notifications() {
   const [offset, setOffset] = useState(0);
   const { busy, run } = useAction();
-  const rider = !getSession()?.profile.roles.includes("super_admin");
+  const portal = portalFor(getSession()?.profile.roles ?? []);
+  const orders =
+    portal === "admin" ? "/admin/orders" : `/admin/${portal}/orders`;
   return (
     <>
       <Head title="Notifications">
@@ -192,7 +173,7 @@ export function Notifications() {
                   <div className="actions">
                     {n.orderId && (
                       <A
-                        to={`${rider ? "/admin/rider/orders" : "/admin/orders"}/${n.orderId}`}
+                        to={`${orders}/${n.orderId}`}
                         className="btn btn-quiet"
                       >
                         View order
@@ -200,7 +181,12 @@ export function Notifications() {
                     )}
                     {n.event === "low_stock" && (
                       <A to="/admin/stock-alerts" className="btn btn-quiet">
-                        View stock alerts
+                        View low inventory
+                      </A>
+                    )}
+                    {n.event === "area_request" && (
+                      <A to="/admin/area-requests" className="btn btn-quiet">
+                        View area requests
                       </A>
                     )}
                     {!n.read && (
@@ -236,87 +222,45 @@ export function Notifications() {
     </>
   );
 }
-export function Pricing() {
-  return (
-    <>
-      <Head title="Delivery terms" />
-      <Data path="/admin/pricing">
-        {(d) => (
-          <PricingForm
-            key={`${d.deliveryFeePaise}-${d.freeDeliveryMinPaise}-${d.addItemsWindowMinutes}`}
-            data={d}
-          />
-        )}
-      </Data>
-    </>
-  );
-}
-function PricingForm({ data }: { data: any }) {
-  const [fee, setFee] = useState(data.deliveryFeePaise / 100);
-  const [free, setFree] = useState(data.freeDeliveryMinPaise / 100);
-  const [minutes, setMinutes] = useState(data.addItemsWindowMinutes);
-  const { busy, run } = useAction();
-  return (
-    <form
-      className="form-section narrow"
-      onSubmit={async (e) => {
-        e.preventDefault();
-        await run(
-          () =>
-            api.post("/admin/pricing", {
-              deliveryFeePaise: Math.round(fee * 100),
-              freeDeliveryMinPaise: Math.round(free * 100),
-              addItemsWindowMinutes: Number(minutes),
-            }),
-          "Delivery terms updated",
-        );
-      }}
-    >
-      <Field label="Delivery fee (₹)">
-        <input
-          aria-label="Delivery fee (₹)"
-          required
-          type="number"
-          min="0"
-          step="0.01"
-          value={fee}
-          onChange={(e) => setFee(Number(e.target.value))}
-        />
-      </Field>
-      <Field label="Free delivery from (₹)">
-        <input
-          aria-label="Free delivery from (₹)"
-          required
-          type="number"
-          min="0"
-          step="0.01"
-          value={free}
-          onChange={(e) => setFree(Number(e.target.value))}
-        />
-      </Field>
-      <Field label="Add-items window (minutes)">
-        <input
-          aria-label="Add-items window (minutes)"
-          required
-          type="number"
-          min="1"
-          max="240"
-          value={minutes}
-          onChange={(e) => setMinutes(Number(e.target.value))}
-        />
-      </Field>
-      <Button type="submit" disabled={busy}>
-        {busy ? "Saving…" : "Save terms"}
-      </Button>
-    </form>
-  );
-}
 export function SettingsScreen() {
   return (
     <>
       <Head title="Settings" />
       <Data path="/admin/settings">{(d) => <SettingsForm data={d} />}</Data>
     </>
+  );
+}
+function AlertNumberForm({ value }: { value: string | null }) {
+  const [phone, setPhone] = useState(value || "");
+  const { busy, run } = useAction();
+  return (
+    <form
+      className="form-section"
+      onSubmit={async (e) => {
+        e.preventDefault();
+        await run(() =>
+          api.put("/admin/settings/admin_alerts", {
+            value: { whatsapp: phone.trim() || null },
+          }),
+        );
+      }}
+    >
+      <h2>Order alerts on WhatsApp</h2>
+      <Field
+        label="Admin WhatsApp number"
+        hint="Packers' alerts go here: an item is not available, or no rider is taking an order. Leave it empty to see alerts only on this website."
+      >
+        <input
+          aria-label="Admin WhatsApp number"
+          type="tel"
+          value={phone}
+          onChange={(e) => setPhone(e.target.value)}
+        />
+      </Field>
+      <Button type="submit" disabled={busy}>
+        Save number
+      </Button>
+    </form>
   );
 }
 function SettingsForm({ data }: { data: any }) {
@@ -329,6 +273,8 @@ function SettingsForm({ data }: { data: any }) {
   const { busy, run } = useAction();
   return (
     <div className="narrow">
+      <AdminLogins />
+      <AlertNumberForm value={data.admin_alerts?.value?.whatsapp ?? null} />
       <form
         className="form-section"
         onSubmit={async (e) => {
@@ -403,6 +349,7 @@ function SettingsForm({ data }: { data: any }) {
   );
 }
 export function Refunds() {
+  const { busy, run } = useAction();
   return (
     <>
       <Head title="Refunds" />
@@ -417,22 +364,51 @@ export function Refunds() {
                       #{r.orderNumber}
                     </A>
                     <p>
-                      {money(r.amountPaise)} · {r.method}
+                      {money(r.amountPaise)} · {String(r.method).toUpperCase()}
                     </p>
                     <p className="muted">
                       {r.reason} · {dateTime(r.createdAt)}
                     </p>
-                    <Badge tone={r.status === "pending" ? "sun" : "success"}>
-                      {r.status}
+                    <Badge
+                      tone={
+                        r.status === "succeeded"
+                          ? "success"
+                          : r.status === "failed"
+                            ? "danger"
+                            : "sun"
+                      }
+                    >
+                      {r.status === "succeeded"
+                        ? "Sent"
+                        : r.status === "failed"
+                          ? "Not sent, please try again"
+                          : "Not sent yet"}
                     </Badge>
                   </div>
-                  {r.status === "pending" && (
-                    <Confirm
-                      label="Mark refund paid"
-                      onConfirm={() =>
-                        api.post(`/admin/refunds/${r.id}/settle`)
-                      }
-                    />
+                  {r.status !== "succeeded" && (
+                    <div className="actions">
+                      {r.canSend && (
+                        <Button
+                          disabled={busy}
+                          onClick={() =>
+                            run(
+                              () => api.post(`/admin/refunds/${r.id}/send`),
+                              "Refund sent",
+                            )
+                          }
+                        >
+                          Send through Razorpay
+                        </Button>
+                      )}
+                      <Confirm
+                        label="Mark as paid"
+                        icon={false}
+                        text="Use this only if you have already paid this refund yourself, for example in the Razorpay dashboard. No money is sent."
+                        onConfirm={() =>
+                          api.post(`/admin/refunds/${r.id}/settle`)
+                        }
+                      />
+                    </div>
                   )}
                 </div>
               </Card>
@@ -451,7 +427,7 @@ export function History() {
   const [offset, setOffset] = useState(0);
   return (
     <>
-      <Head title="History of changes" />
+      <Head title="Activity log" />
       <div className="filter-row">
         <select
           aria-label="Changed item"
@@ -476,9 +452,11 @@ export function History() {
             "chat_rule",
             "variety_group",
             "refund",
+            "delivery_sector",
+            "delivery_society",
           ].map((v) => (
             <option value={v} key={v}>
-              {v || "All changes"}
+              {sentence(v) || "All activity"}
             </option>
           ))}
         </select>
@@ -575,11 +553,11 @@ export function Reports() {
         {(d) => (
           <>
             <p className="muted">
-              {d.from} – {d.to} · {d.timezone}
+              {dateOnly(d.from)} – {dateOnly(d.to)} · Indian time
             </p>
             <div className="metrics">
               {[
-                { label: "Orders", value: d.totals.orders },
+                { label: "Orders", value: count(d.totals.orders) },
                 { label: "Sales", value: money(d.totals.salesPaise) },
                 {
                   label: "Delivered sales",
@@ -589,7 +567,7 @@ export function Reports() {
                   label: "Average order",
                   value: money(d.totals.averageOrderPaise),
                 },
-                { label: "Cancelled", value: d.totals.cancelledOrders },
+                { label: "Cancelled", value: count(d.totals.cancelledOrders) },
                 { label: "Discounts", value: money(d.totals.discountPaise) },
               ].map((m) => (
                 <div className="metric" key={m.label}>
@@ -635,7 +613,7 @@ export function Reports() {
               <div className="sales-days">
                 {d.days.map((x: any) => (
                   <div key={x.date}>
-                    <span>{x.date.slice(5)}</span>
+                    <span>{dateOnly(x.date)}</span>
                     <meter
                       aria-label={`Sales ${x.date}`}
                       value={Number(x.salesPaise)}
@@ -646,7 +624,7 @@ export function Reports() {
                       )}
                     />
                     <strong>{money(x.salesPaise)}</strong>
-                    <small>{x.orders} orders</small>
+                    <small>{count(x.orders)} orders</small>
                   </div>
                 ))}
               </div>
@@ -656,7 +634,7 @@ export function Reports() {
               {d.topProducts.map((p: any) => (
                 <div className="sub-row" key={p.productId}>
                   <A to={`/admin/products/${p.productId}`}>{p.name}</A>
-                  <span>{p.packs} packs</span>
+                  <span>{count(p.packs)} packs</span>
                   <strong>{money(p.salesPaise)}</strong>
                 </div>
               ))}
@@ -667,7 +645,7 @@ export function Reports() {
               {d.categories.map((c: any) => (
                 <div className="sub-row" key={c.slug}>
                   <strong>{c.name}</strong>
-                  <span>{c.packs} packs</span>
+                  <span>{count(c.packs)} packs</span>
                   <strong>{money(c.salesPaise)}</strong>
                 </div>
               ))}

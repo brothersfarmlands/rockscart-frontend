@@ -1,3 +1,4 @@
+import { fromIndiaInput } from "./format";
 export type FieldKind =
   | "text"
   | "area"
@@ -98,13 +99,13 @@ export const resources: Record<string, Resource> = {
     ],
   },
   "variety-groups": {
-    title: "More types groups",
-    singular: "group",
+    title: "Product varieties",
+    singular: "variety",
     path: "/admin/variety-groups",
     nameKey: "name",
     fields: [
       name,
-      { key: "productIds", label: "Products in this group", kind: "products" },
+      { key: "productIds", label: "Products in this variety", kind: "products" },
     ],
   },
   coupons: {
@@ -213,8 +214,8 @@ export const resources: Record<string, Resource> = {
     ],
   },
   "chatbot-rules": {
-    title: "Chat answers",
-    singular: "chat answer",
+    title: "Chatbot replies",
+    singular: "chatbot reply",
     path: "/admin/chatbot-rules",
     nameKey: "topic",
     descriptionKey: "reply",
@@ -229,7 +230,7 @@ export const resources: Record<string, Resource> = {
       },
       {
         key: "reply",
-        label: "Answer",
+        label: "Reply",
         kind: "area",
         required: true,
         hint: "Live values: {delivery_fee}, {free_delivery_min}, {add_items_minutes}, {coupons}, {support_hours}",
@@ -261,7 +262,7 @@ export const resources: Record<string, Resource> = {
     ],
   },
   pages: {
-    title: "Pages",
+    title: "App pages",
     singular: "page",
     path: "/admin/pages",
     nameKey: "title",
@@ -303,7 +304,7 @@ export function buildResourcePayload(
         .split(",")
         .map((s) => s.trim())
         .filter(Boolean);
-    else if (f.kind === "date") v = v ? new Date(v).toISOString() : null;
+    else if (f.kind === "date") v = v ? fromIndiaInput(String(v).slice(0, 16)) : null;
     else if (v === "") v = f.nullable ? null : "";
     if (
       v === undefined ||

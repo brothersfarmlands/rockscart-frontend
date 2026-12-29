@@ -12,28 +12,38 @@ import {
   Head,
   Modal,
   Pagination,
+  ProductPhoto,
   Switch,
   useAction,
 } from "./ui";
-export function Inventory() {
-  const [low, setLow] = useState(false);
+const views = [
+  { path: "/admin/inventory", name: "All products" },
+  { path: "/admin/stock-alerts", name: "Low inventory" },
+];
+/** Stock of every product, or only of those running low. */
+export function Inventory({ low = false }: { low?: boolean }) {
   const [offset, setOffset] = useState(0);
   const [edit, setEdit] = useState<any>(null);
   return (
     <>
-      <Head title="Stock">
-        <A to="/admin/stock-alerts" className="btn btn-quiet">
-          Low-stock alerts
-        </A>
+      <Head title="Inventory">
+        {low && (
+          <A to="/admin/stock-alerts/history" className="btn btn-quiet">
+            Alert history
+          </A>
+        )}
       </Head>
-      <Switch
-        label="Low stock only"
-        checked={low}
-        onChange={(v) => {
-          setLow(v);
-          setOffset(0);
-        }}
-      />
+      <div className="chips">
+        {views.map((v) => (
+          <A
+            to={v.path}
+            key={v.path}
+            className={low === (v === views[1]) ? "active" : ""}
+          >
+            {v.name}
+          </A>
+        ))}
+      </div>
       <Data
         path={`/admin/inventory${qs({ low: low ? "true" : undefined, offset, limit: 50 })}`}
       >
@@ -43,17 +53,18 @@ export function Inventory() {
               {items.map((p) => (
                 <Card key={p.productId}>
                   <div className="row-between">
-                    <div>
+                    <ProductPhoto src={p.image} />
+                    <div className="grow">
                       <A
                         className="item-title"
                         to={`/admin/products/${p.productId}`}
                       >
                         {p.name}
                       </A>
-                      {p.isLowStock && <Badge tone="danger">Low stock</Badge>}
+                      {p.isLowStock && <Badge tone="danger">Low inventory</Badge>}
                     </div>
                     <Button tone="quiet" onClick={() => setEdit(p)}>
-                      Adjust stock
+                      Update inventory
                     </Button>
                   </div>
                   <dl className="stock-values">
@@ -76,7 +87,9 @@ export function Inventory() {
                   </dl>
                 </Card>
               ))}
-              {!items.length && <Empty>No stock found.</Empty>}
+              {!items.length && <Empty>
+                  {low ? "Nothing is running low." : "No products found."}
+                </Empty>}
             </div>
             <Pagination
               offset={offset}
@@ -102,7 +115,7 @@ function AdjustStock({
   const [key, setKey] = useState(newKey);
   const { busy, run } = useAction();
   return (
-    <Modal title={`Adjust ${record.name}`} onClose={onClose}>
+    <Modal title={`Update inventory: ${record.name}`} onClose={onClose}>
       <p className="muted">Available: {stock(record.available, record.unit)}</p>
       <form
         onSubmit={async (e) => {
@@ -115,7 +128,7 @@ function AdjustStock({
                   { delta: toStock(delta, record.unit), reason },
                   key,
                 ),
-              "Stock updated",
+              "Inventory updated",
             )
           )
             onClose();
@@ -123,7 +136,7 @@ function AdjustStock({
       >
         <Field
           label={`Change (${unitLabel(record.unit)})`}
-          hint="Positive to restock, negative to correct stock."
+          hint="Write 5 to add 5, or -5 to take 5 away."
         >
           <input
             aria-label={`Change (${unitLabel(record.unit)})`}
@@ -153,7 +166,7 @@ function AdjustStock({
             Cancel
           </Button>
           <Button type="submit" disabled={busy || !Number(delta)}>
-            {busy ? "Saving…" : "Save stock"}
+            {busy ? "Saving…" : "Save inventory"}
           </Button>
         </div>
       </form>
@@ -166,7 +179,7 @@ export function StockAlerts() {
   const { busy, run } = useAction();
   return (
     <>
-      <Head title="Low-stock alerts" back="/admin/inventory" />
+      <Head title="Low inventory alerts" back="/admin/stock-alerts" />
       <Switch
         label="Open alerts"
         checked={open}
@@ -184,7 +197,8 @@ export function StockAlerts() {
               {items.map((a) => (
                 <Card key={a.id}>
                   <div className="row-between">
-                    <div>
+                    <ProductPhoto src={a.image} />
+                    <div className="grow">
                       <A
                         to={`/admin/products/${a.productId}`}
                         className="item-title"
@@ -197,7 +211,7 @@ export function StockAlerts() {
                       </p>
                       <p className="muted">{dateTime(a.triggeredAt)}</p>
                       <Badge tone={a.resolvedAt ? "success" : "danger"}>
-                        {a.resolvedAt ? "Restocked" : "Low stock"}
+                        {a.resolvedAt ? "Restocked" : "Low inventory"}
                       </Badge>
                     </div>
                     {!a.acknowledgedAt ? (

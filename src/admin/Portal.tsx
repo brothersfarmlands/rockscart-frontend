@@ -4,6 +4,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import {
   Bell,
   ChevronRight,
+  Download,
   Eye,
   EyeOff,
   LogOut,
@@ -19,21 +20,39 @@ import {
   logout,
   homeFor,
   mayAccess,
+  portalFor,
+  ApiError,
 } from "./api";
-import { adminAddress, websiteHome } from "../adminHost";
-import { sections } from "./Overview";
+import {
+  adminAddress,
+  loginPortal,
+  portalUrl,
+  websiteHome,
+  type PortalKind,
+} from "../adminHost";
+import { useInstall } from "../install";
+import { AlertBar } from "./AlertBar";
+import { placeOf, quick, sections } from "./menu";
 import { A, Button, ErrorNote, Field } from "./ui";
+const names: Record<PortalKind, string> = {
+  admin: "Super Admin",
+  packer: "Packer",
+  rider: "Rider",
+};
 export function Portal() {
   const session = useSyncExternalStore(subscribe, getSession, () => null);
   const qc = useQueryClient();
   const path = useLocation({ select: (s) => s.pathname });
+  const install = useInstall();
   const [menu, setMenu] = useState(false);
   useEffect(() => {
     setMenu(false);
   }, [path]);
   if (!session) return <Login />;
+  const portal = portalFor(session.profile.roles);
   const home = homeFor(session.profile.roles);
-  if (!home) return <Login />;
+  if (!portal || !home || (loginPortal && portal !== loginPortal))
+    return <Login />;
   if (
     !mayAccess(session.profile.roles, path) &&
     path !== "/admin" &&
@@ -48,27 +67,34 @@ export function Portal() {
         </A>
       </div>
     );
-  const rider = !session.profile.roles.includes("super_admin");
-  if ((path === "/admin" || path === "/admin/login") && rider)
+  const staff = portal !== "admin";
+  const place = staff ? null : placeOf(path);
+  if ((path === "/admin" || path === "/admin/login") && staff)
     return (
       <div className="access-page">
         <Truck size={32} />
-        <h1>Rider portal</h1>
+        <h1>{names[portal]} portal</h1>
         <A to={home} className="btn btn-primary">
-          My deliveries
+          {portal === "rider" ? "My deliveries" : "Orders"}
           <ChevronRight size={17} />
         </A>
       </div>
     );
   return (
-    <div className={`portal ${rider ? "rider-portal" : ""}`}>
+    <div className={`portal ${staff ? "staff-portal" : ""}`}>
       <header className="portal-header">
         <A to={home} className="portal-brand">
           <Logo variant="icon" />
           <strong>RocksCart</strong>
-          <small>{rider ? "Rider" : "Super Admin"}</small>
+          <small>{names[portal]}</small>
         </A>
         <div className="header-actions">
+          {install && (
+            <Button tone="quiet" aria-label="Install app" onClick={install}>
+              <Download size={20} />
+              <span className="install-label">Install app</span>
+            </Button>
+          )}
           <A
             to="/admin/notifications"
             className="icon-link"
@@ -88,7 +114,7 @@ export function Portal() {
           >
             <LogOut size={20} />
           </Button>
-          {!rider && (
+          {!staff && (
             <Button
               tone="quiet"
               className="mobile-menu"
@@ -100,7 +126,7 @@ export function Portal() {
           )}
         </div>
       </header>
-      {!rider && (
+      {!staff && (
         <aside className={`sidebar ${menu ? "sidebar-open" : ""}`}>
           <span className="sidebar-label">YOUR STORE</span>
           <nav aria-label="Admin navigation">
@@ -108,14 +134,9 @@ export function Portal() {
               <A
                 to={s.path}
                 key={s.path}
-                className={
-                  path === s.path ||
-                  (s.path !== "/admin" && path.startsWith(`${s.path}/`))
-                    ? "active"
-                    : ""
-                }
+                className={place?.section === s ? "active" : ""}
               >
-                <s.icon size={18} />
+                <img src={s.image} alt="" />
                 <span>{s.name}</span>
               </A>
             ))}
@@ -127,28 +148,37 @@ export function Portal() {
         </aside>
       )}
       <main className="portal-main">
+        {!staff && <AlertBar />}
+        {place?.onTab && (
+          <nav className="section-tabs" aria-label={place.section.name}>
+            {place.section.tabs!.map((t) => (
+              <A
+                to={t.path}
+                key={t.path}
+                className={t === place.tab ? "active" : ""}
+              >
+                {t.name}
+              </A>
+            ))}
+          </nav>
+        )}
         <Outlet />
       </main>
-      {!rider && (
+      {!staff && (
         <nav className="bottom-nav" aria-label="Quick navigation">
-          {[
-            sections[0],
-            sections[1],
-            sections[2],
-            sections[3],
-            { path: "/admin/more", name: "More", icon: Menu },
-          ].map(
-            (s) =>
-              s && (
-                <A
-                  key={s.path}
-                  to={s.path}
-                  className={path === s.path ? "active" : ""}
-                >
-                  <s.icon size={20} />
-                  <span>{s.name === "Overview" ? "Home" : s.name}</span>
-                </A>
-              ),
+          {[...quick, { path: "/admin/more", name: "More", short: "", icon: Menu }].map(
+            (s) => (
+              <A
+                key={s.path}
+                to={s.path}
+                className={
+                  place?.section === s || path === s.path ? "active" : ""
+                }
+              >
+                <s.icon size={20} />
+                <span>{s.short || s.name}</span>
+              </A>
+            ),
           )}
         </nav>
       )}
@@ -157,12 +187,17 @@ export function Portal() {
 }
 function Login() {
   const qc = useQueryClient();
-  const [role, setRole] = useState("admin");
+  const [role, setRole] = useState<PortalKind>(loginPortal ?? "admin");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [show, setShow] = useState(false);
   const [error, setError] = useState<unknown>(null);
   const [busy, setBusy] = useState(false);
+  /** The website this login does belong to, when the server turned it away here. */
+  const own =
+    error instanceof ApiError && error.code === "wrong_portal"
+      ? (error.details as { portal: PortalKind }).portal
+      : null;
   return (
     <main className="login-page">
       <a href={websiteHome} className="login-brand">
@@ -171,27 +206,24 @@ function Login() {
       <div className="login-form">
         <div className="login-heading">
           <ShieldCheck size={28} />
-          <h1>Staff sign in</h1>
+          <h1>{loginPortal ? `${names[role]} sign in` : "Staff sign in"}</h1>
           <p>Welcome to your RocksCart store.</p>
         </div>
-        <div className="role-tabs" role="tablist" aria-label="Portal role">
-          <Button
-            tone="quiet"
-            role="tab"
-            aria-selected={role === "admin"}
-            onClick={() => setRole("admin")}
-          >
-            Super Admin
-          </Button>
-          <Button
-            tone="quiet"
-            role="tab"
-            aria-selected={role === "rider"}
-            onClick={() => setRole("rider")}
-          >
-            Rider
-          </Button>
-        </div>
+        {!loginPortal && (
+          <div className="role-tabs" role="tablist" aria-label="Portal role">
+            {(Object.keys(names) as PortalKind[]).map((r) => (
+              <Button
+                tone="quiet"
+                role="tab"
+                key={r}
+                aria-selected={role === r}
+                onClick={() => setRole(r)}
+              >
+                {names[r]}
+              </Button>
+            ))}
+          </div>
+        )}
         <form
           onSubmit={async (e) => {
             e.preventDefault();
@@ -200,7 +232,7 @@ function Login() {
             setError(null);
             try {
               qc.clear();
-              const s = await login(email.trim(), password);
+              const s = await login(email.trim(), password, role);
               const home = homeFor(s.profile.roles);
               if (home) window.location.assign(adminAddress(home));
             } catch (e) {
@@ -240,10 +272,16 @@ function Login() {
             </div>
           </Field>
           {Boolean(error) && <ErrorNote error={error} />}
+          {own && loginPortal && (
+            <a href={portalUrl(own)} className="btn btn-quiet w-full other-portal">
+              Open the {names[own]} website
+              <ChevronRight size={16} />
+            </a>
+          )}
           <Button type="submit" disabled={busy} className="w-full">
             {busy
               ? "Signing in…"
-              : `Sign in as ${role === "admin" ? "Super Admin" : "Rider"}`}
+              : `Sign in as ${names[role]}`}
           </Button>
         </form>
         <a href={websiteHome} className="login-back">

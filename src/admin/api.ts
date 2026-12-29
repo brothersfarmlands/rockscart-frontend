@@ -1,3 +1,4 @@
+import type { PortalKind } from "../adminHost";
 export const API = `${(import.meta.env.VITE_API_URL || "http://localhost:3000").replace(/\/$/, "")}/v1`;
 export interface Session {
   accessToken: string;
@@ -162,31 +163,39 @@ export const newKey = () =>
     : Array.from(crypto.getRandomValues(new Uint8Array(16)), (b) =>
         b.toString(16).padStart(2, "0"),
       ).join("");
-export function homeFor(roles: string[]) {
+/** Which portal a person works in; a Super Admin always gets the admin portal. */
+export function portalFor(roles: string[]): PortalKind | null {
   return roles.includes("super_admin")
-    ? "/admin"
-    : roles.includes("rider")
-      ? "/admin/rider/orders"
-      : null;
+    ? "admin"
+    : roles.includes("packer")
+      ? "packer"
+      : roles.includes("rider")
+        ? "rider"
+        : null;
+}
+export function homeFor(roles: string[]) {
+  const portal = portalFor(roles);
+  return portal === "admin" ? "/admin" : portal && `/admin/${portal}/orders`;
 }
 export function mayAccess(roles: string[], path: string) {
-  if (roles.includes("super_admin")) return !path.startsWith("/admin/rider");
+  const portal = portalFor(roles);
+  if (portal === "admin") return !/^\/admin\/(rider|packer)(\/|$)/.test(path);
   return (
-    roles.includes("rider") &&
-    (path.startsWith("/admin/rider/") || path === "/admin/notifications")
+    portal !== null &&
+    (path.startsWith(`/admin/${portal}/`) || path === "/admin/notifications")
   );
 }
-export async function login(email: string, password: string) {
+/** The server refuses a login that belongs to another portal. */
+export async function login(
+  email: string,
+  password: string,
+  portal: PortalKind,
+) {
   const next = await api.post<Session>("/auth/staff/login", {
     email,
     password,
+    portal,
   });
-  if (!homeFor(next.profile.roles))
-    throw new ApiError(
-      403,
-      "forbidden",
-      "This account does not have portal access.",
-    );
   saveSession(next);
   return next;
 }

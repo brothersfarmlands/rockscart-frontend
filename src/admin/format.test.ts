@@ -6,8 +6,17 @@ import {
   fromStock,
   csvCell,
   newPackPayload,
+  money,
+  dateTime,
+  dateOnly,
+  toIndiaInput,
+  fromIndiaInput,
+  countdown,
+  paidPaise,
 } from "./format";
 import { mayAccess, homeFor } from "./api";
+import { rowCharges } from "./ui";
+import { adminAddress, adminRoute, portalOfHost } from "../adminHost";
 import { buildResourcePayload, resources } from "./resources";
 describe("portal values and permissions", () => {
   it("keeps rupee prices as integer paise", () => {
@@ -27,6 +36,61 @@ describe("portal values and permissions", () => {
     expect(mayAccess(["rider"], "/admin/rider/orders/a")).toBe(true);
     expect(homeFor(["rider"])).toBe("/admin/rider/orders");
     expect(homeFor(["customer"])).toBe(null);
+  });
+  it("packers see only the packer portal, and riders not even that", () => {
+    expect(homeFor(["packer"])).toBe("/admin/packer/orders");
+    expect(mayAccess(["packer"], "/admin/packer/orders/a")).toBe(true);
+    for (const p of ["/admin", "/admin/orders", "/admin/refunds", "/admin/rider/orders"])
+      expect(mayAccess(["packer"], p)).toBe(false);
+    expect(mayAccess(["rider"], "/admin/packer/orders")).toBe(false);
+  });
+  it("each staff website has its own short addresses", () => {
+    expect(portalOfHost("packer.rockscart.com")).toBe("packer");
+    expect(portalOfHost("www.rockscart.com")).toBe(null);
+    for (const portal of ["packer", "rider"] as const) {
+      expect(adminRoute("/", portal)).toBe(`/admin/${portal}/orders`);
+      for (const [route, address] of [
+        [`/admin/${portal}/orders`, "/"],
+        [`/admin/${portal}/orders/7`, "/orders/7"],
+        ["/admin/notifications", "/notifications"],
+      ] as const) {
+        expect(adminAddress(route, portal)).toBe(address);
+        expect(adminRoute(address, portal)).toBe(route);
+      }
+    }
+    expect(adminAddress("/admin/orders", "admin")).toBe("/orders");
+    expect(adminRoute("/orders", "admin")).toBe("/admin/orders");
+  });
+  it("shows rupees, dates and times the Indian way", () => {
+    expect(money(10000000)).toBe("₹1,00,000");
+    expect(money(20050)).toBe("₹200.50");
+    expect(dateOnly("2026-12-25T20:00:00Z")).toBe("26 Dec 2026");
+    expect(dateTime("2026-12-26T09:05:00Z")).toMatch(/^26 Dec 2026, 2:35 pm$/i);
+    expect(toIndiaInput("2026-12-26T09:05:00Z")).toBe("2026-12-26T14:35");
+    expect(fromIndiaInput("2026-12-26T14:35")).toBe("2026-12-26T09:05:00.000Z");
+  });
+  it("counts the rider's 10 minutes down", () => {
+    const until = "2026-12-26T10:10:00Z";
+    const at = (t: string) => countdown(until, Date.parse(`2026-12-26T${t}Z`));
+    expect(at("10:00:00")).toBe("10:00");
+    expect(at("10:09:55")).toBe("0:05");
+    expect(at("10:10:00")).toBe(null);
+  });
+  it("works out a refund from what was really paid", () => {
+    const paid = paidPaise({
+      payments: [
+        { status: "paid", amountPaise: 20000 },
+        { status: "paid", amountPaise: 2600 },
+        { status: "pending", amountPaise: 900 },
+      ],
+    });
+    expect(paid).toBe(22600);
+    expect(
+      rowCharges([
+        { name: " Travelling charge ", amount: "26" },
+        { name: "", amount: "5" },
+      ]),
+    ).toEqual([{ name: "Travelling charge", amountPaise: 2600 }]);
   });
   it("allows full Super Admin management", () => {
     for (const p of [

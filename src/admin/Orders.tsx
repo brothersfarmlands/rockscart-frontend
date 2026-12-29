@@ -1,20 +1,30 @@
-import { useEffect, useState } from "react";
-import { useLocation } from "@tanstack/react-router";
-import { Bike, Camera, MapPin, Phone } from "lucide-react";
-import { toast } from "sonner";
+import { useState } from "react";
+import { useParams } from "@tanstack/react-router";
+import { Bike } from "lucide-react";
 import { api, qs } from "./api";
 import {
-  addressLine,
   awaitingOnlinePayment,
   dateTime,
   money,
+  paidPaise,
   statusLabel,
+  sumCharges,
 } from "./format";
 import {
+  AddressSection,
+  ChooseRider,
+  DeliverButton,
+  DeliveryPhoto,
+  ItemsSection,
+  LIVE,
+  RiderTimer,
+} from "./orderParts";
+import {
   A,
+  Badge,
   Button,
   Card,
-  Confirm,
+  ChargesEditor,
   Data,
   Empty,
   Field,
@@ -22,15 +32,16 @@ import {
   Modal,
   Pagination,
   Status,
+  chargeRows,
+  rowCharges,
   useAction,
 } from "./ui";
-export function Orders({ rider = false }: { rider?: boolean }) {
-  const [status, setStatus] = useState(rider ? "active" : "");
+export function Orders() {
+  const [status, setStatus] = useState("");
   const [offset, setOffset] = useState(0);
-  const base = rider ? "/admin/rider/orders" : "/admin/orders";
   return (
     <>
-      <Head title={rider ? "My deliveries" : "Orders"} />
+      <Head title="Orders" />
       <div className="filter-row">
         <select
           aria-label="Order status"
@@ -40,17 +51,14 @@ export function Orders({ rider = false }: { rider?: boolean }) {
             setOffset(0);
           }}
         >
-          {(rider
-            ? ["active", "delivered"]
-            : [
-                "",
-                "placed",
-                "packed",
-                "out_for_delivery",
-                "delivered",
-                "cancelled",
-              ]
-          ).map((s) => (
+          {[
+            "",
+            "placed",
+            "packed",
+            "out_for_delivery",
+            "delivered",
+            "cancelled",
+          ].map((s) => (
             <option value={s} key={s}>
               {s ? statusLabel(s) : "All orders"}
             </option>
@@ -58,7 +66,8 @@ export function Orders({ rider = false }: { rider?: boolean }) {
         </select>
       </div>
       <Data
-        path={`${rider ? "/rider/orders" : "/admin/orders"}${qs({ status, offset, limit: 50 })}`}
+        path={`/admin/orders${qs({ status, offset, limit: 50 })}`}
+        every={LIVE}
       >
         {(items: any[]) => (
           <>
@@ -67,7 +76,7 @@ export function Orders({ rider = false }: { rider?: boolean }) {
                 <Card key={o.id}>
                   <div className="row-between">
                     <div>
-                      <A to={`${base}/${o.id}`} className="item-title">
+                      <A to={`/admin/orders/${o.id}`} className="item-title">
                         #{o.number}
                       </A>
                       <p className="muted">
@@ -78,23 +87,25 @@ export function Orders({ rider = false }: { rider?: boolean }) {
                       </p>
                       <div className="meta-line">
                         <Status value={o.status} />
-                        <strong>
-                          {money(o.bill?.totalPaise ?? o.totalPaise)}
-                        </strong>
+                        {o.status === "placed" && awaitingOnlinePayment(o) && (
+                          <Badge>Not paid yet</Badge>
+                        )}
+                        <strong>{money(o.bill.totalPaise)}</strong>
                         <span>{o.items.length} items</span>
                       </div>
+                      {["placed", "packed"].includes(o.status) &&
+                        o.assignment && <RiderTimer job={o.assignment} />}
                     </div>
-                    <A className="btn btn-quiet" to={`${base}/${o.id}`}>
+                    <A
+                      className="btn btn-quiet"
+                      to={`/admin/orders/${o.id}`}
+                    >
                       View order
                     </A>
                   </div>
                 </Card>
               ))}
-              {!items.length && (
-                <Empty>
-                  {rider ? "No deliveries assigned." : "No orders found."}
-                </Empty>
-              )}
+              {!items.length && <Empty>No orders found.</Empty>}
             </div>
             <Pagination
               offset={offset}
@@ -107,191 +118,94 @@ export function Orders({ rider = false }: { rider?: boolean }) {
     </>
   );
 }
-export function OrderPage({ rider = false }: { rider?: boolean }) {
-  const path = useLocation({ select: (s) => s.pathname });
-  const id = path.split("/").at(-1) || "";
-  const prefix = rider ? "/rider/orders" : "/admin/orders";
+export function OrderPage() {
+  const { id = "" } = useParams({ strict: false });
   return (
-    <Data path={`${prefix}/${id}`}>
-      {(o) => (
-        <OrderDetail
-          key={`${o.id}-${o.status}-${o.riderId}`}
-          order={o}
-          rider={rider}
-          prefix={prefix}
-        />
-      )}
+    <Data path={`/admin/orders/${id}`} every={LIVE}>
+      {(o) => <OrderDetail order={o} />}
     </Data>
   );
 }
-function OrderDetail({
-  order: o,
-  rider,
-  prefix,
-}: {
-  order: any;
-  rider: boolean;
-  prefix: string;
-}) {
-  const [riderId, setRiderId] = useState(o.riderId || "");
-  const [deliver, setDeliver] = useState(false);
+function OrderDetail({ order: o }: { order: any }) {
+  const [dialog, setDialog] = useState<"rider" | "cancel" | null>(null);
   const { busy, run } = useAction();
-  const base = `${prefix}/${o.id}`;
+  const base = `/admin/orders/${o.id}`;
   const pending = ["placed", "packed", "out_for_delivery"].includes(o.status);
   const unpaid = pending && awaitingOnlinePayment(o);
+  const close = () => setDialog(null);
   return (
     <>
-      <Head
-        title={`Order #${o.number}`}
-        back={rider ? "/admin/rider/orders" : "/admin/orders"}
-      >
+      <Head title={`Order #${o.number}`} back="/admin/orders">
         <Status value={o.status} />
       </Head>
+      {o.alerts.map((a: any) => (
+        <p className="alert-strip" role="status" key={a.id}>
+          {a.message}
+        </p>
+      ))}
       <div className="detail-grid">
         <div>
+          <AddressSection address={o.address} />
+          <ItemsSection
+            items={o.items}
+            extra={(i) => (
+              <strong>{money(i.unitPricePaise * i.quantity)}</strong>
+            )}
+          />
+          <Bill order={o} />
           <section className="form-section">
-            <h2>Delivery address</h2>
-            <h3>{o.address.recipientName}</h3>
-            <p>{addressLine(o.address)}</p>
-            <div className="actions">
-              <a href={`tel:${o.address.phone}`} className="btn btn-quiet">
-                <Phone size={16} />
-                {o.address.phone}
-              </a>
-              <a
-                className="btn btn-quiet"
-                href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(addressLine(o.address))}`}
-                rel="noopener noreferrer"
-                target="_blank"
-              >
-                <MapPin size={16} />
-                Open map
-              </a>
-            </div>
-          </section>
-          <section className="form-section">
-            <h2>Items ({o.items.length})</h2>
-            {o.items.map((i: any) => (
-              <div className="order-item" key={i.id}>
-                {i.image && <img src={i.image} alt={i.name} />}
-                <div className="grow">
-                  <strong>{i.name}</strong>
-                  <p className="muted">
-                    {i.variantLabel} × {i.quantity}
-                    {i.addedLater ? " · Added later" : ""}
-                  </p>
-                </div>
-                <strong>{money(i.unitPricePaise * i.quantity)}</strong>
+            <h2>Order timeline</h2>
+            {o.timeline.map((s: any, i: number) => (
+              <div className="timeline-row" key={i}>
+                <Status value={s.status} />
+                <span>{dateTime(s.at)}</span>
               </div>
             ))}
           </section>
-          {!rider && o.bill && (
-            <section className="form-section">
-              <h2>Bill</h2>
-              <dl>
-                <div>
-                  <dt>Items</dt>
-                  <dd>{money(o.bill.subtotalPaise)}</dd>
-                </div>
-                <div>
-                  <dt>Delivery</dt>
-                  <dd>{money(o.bill.deliveryFeePaise)}</dd>
-                </div>
-                <div>
-                  <dt>Coupon {o.bill.couponCode}</dt>
-                  <dd>−{money(o.bill.discountPaise)}</dd>
-                </div>
-                <div className="bill-total">
-                  <dt>Total</dt>
-                  <dd>{money(o.bill.totalPaise)}</dd>
-                </div>
-              </dl>
-              {o.payments?.map((p: any, i: number) => (
-                <p key={i} className="muted">
-                  {p.method.toUpperCase()} · {p.status} · {money(p.amountPaise)}
-                </p>
-              ))}
-            </section>
-          )}
-          {!rider && o.timeline && (
-            <section className="form-section">
-              <h2>Order timeline</h2>
-              {o.timeline.map((s: any, i: number) => (
-                <div className="timeline-row" key={i}>
-                  <Status value={s.status} />
-                  <span>{dateTime(s.at)}</span>
-                </div>
-              ))}
-            </section>
-          )}
           {o.hasDeliveryPhoto && (
-            <section className="form-section">
-              <h2>Delivery photo</h2>
-              <PrivatePhoto path={`${base}/delivery-photo`} />
-            </section>
+            <DeliveryPhoto path={`${base}/delivery-photo`} />
           )}
         </div>
         <aside>
           <section className="form-section">
-            <h2>{rider ? "Delivery" : "Manage order"}</h2>
+            <h2>Manage order</h2>
             <p className="muted">Placed {dateTime(o.placedAt)}</p>
             {o.deliveredAt && <p>Delivered {dateTime(o.deliveredAt)}</p>}
-            {pending && (
-              <div className="collection">
-                <small>Cash to collect</small>
-                <strong>{money(o.dueOnDeliveryPaise)}</strong>
-              </div>
-            )}
             {unpaid && (
               <div className="alert-strip" role="status">
-                Waiting for the customer's online payment. You can pack this
-                order once it is paid.
+                Waiting for the customer's payment. You can pack this order once
+                it is paid.
               </div>
             )}
-            {!rider && o.customer && (
-              <A to={`/admin/customers/${o.customer.id}`} className="back-link">
-                Customer: {o.customer.name || o.customer.phone}
-              </A>
+            {pending && !unpaid && o.pendingAddition && (
+              <div className="alert-strip" role="status">
+                The customer is paying {money(o.pendingAddition.amountPaise)}{" "}
+                for more items.
+              </div>
             )}
-            {!rider && pending && (
-              <Data path="/admin/staff">
-                {(staff: any[]) => (
-                  <div>
-                    <Field label="Assign rider">
-                      <select
-                        aria-label="Assign rider"
-                        value={riderId}
-                        onChange={(e) => setRiderId(e.target.value)}
-                      >
-                        <option value="">Choose rider</option>
-                        {staff
-                          .filter((s) => s.active && s.roles.includes("rider"))
-                          .map((s) => (
-                            <option key={s.id} value={s.id}>
-                              {s.name} · {s.activeOrders} orders
-                            </option>
-                          ))}
-                      </select>
-                    </Field>
-                    <Button
-                      tone="quiet"
-                      disabled={busy || !riderId}
-                      onClick={() =>
-                        run(
-                          () => api.post(`${base}/assign`, { riderId }),
-                          "Rider assigned",
-                        )
-                      }
-                    >
-                      <Bike size={16} />
-                      Assign rider
-                    </Button>
-                  </div>
-                )}
-              </Data>
+            {o.customer && (
+              <>
+                <A
+                  to={`/admin/customers/${o.customer.id}`}
+                  className="back-link"
+                >
+                  Customer: {o.customer.name || o.customer.phone}
+                </A>
+                <p className="muted">
+                  {[o.customer.phone, o.customer.email]
+                    .filter(Boolean)
+                    .join(" · ")}
+                </p>
+              </>
             )}
+            {o.assignment &&
+              (["placed", "packed"].includes(o.status) ? (
+                <RiderTimer job={o.assignment} />
+              ) : (
+                <p>Rider: {o.assignment.name}</p>
+              ))}
             <div className="stack-actions">
-              {!rider && o.status === "placed" && (
+              {o.status === "placed" && (
                 <Button
                   disabled={busy || unpaid}
                   onClick={() =>
@@ -301,154 +215,209 @@ function OrderDetail({
                   Mark packed
                 </Button>
               )}
-              {o.status === "packed" && (rider || o.riderId) && (
-                <Button
-                  disabled={busy || unpaid}
-                  onClick={() =>
-                    run(
-                      () => api.post(`${base}/${rider ? "start" : "dispatch"}`),
-                      "Out for delivery",
-                    )
-                  }
-                >
+              {o.status === "packed" && !o.assignment?.acceptedAt && (
+                <p className="muted">
+                  The rider marks the order "Out for delivery" after accepting
+                  it.
+                </p>
+              )}
+              {pending && !unpaid && (
+                <Button tone="quiet" onClick={() => setDialog("rider")}>
                   <Bike size={16} />
-                  Out for delivery
+                  {o.assignment ? "Choose another rider" : "Choose rider"}
                 </Button>
               )}
               {o.status === "out_for_delivery" && (
-                <Button onClick={() => setDeliver(true)}>
-                  <Camera size={16} />
-                  Deliver with photo
-                </Button>
+                <DeliverButton path={`${base}/deliver`} />
               )}
-              {!rider && pending && (
-                <Confirm
-                  label="Cancel order"
-                  onConfirm={() => api.post(`${base}/cancel`, {})}
-                />
+              {pending && (
+                <Button tone="danger" onClick={() => setDialog("cancel")}>
+                  Cancel order
+                </Button>
               )}
             </div>
           </section>
         </aside>
       </div>
-      {deliver && (
-        <DeliveryDialog
-          path={`${base}/deliver`}
-          due={o.dueOnDeliveryPaise}
-          onClose={() => setDeliver(false)}
+      {dialog === "rider" && (
+        <ChooseRider
+          source="/admin/staff"
+          path={`${base}/assign`}
+          current={o.assignment?.id}
+          onClose={close}
         />
+      )}
+      {dialog === "cancel" && pending && (
+        <Modal title={`Cancel order #${o.number}?`} onClose={close}>
+          <Data path="/admin/settings">
+            {(settings) => (
+              <CancelForm
+                order={o}
+                usual={settings.refund_deductions?.value}
+                onClose={close}
+              />
+            )}
+          </Data>
+        </Modal>
       )}
     </>
   );
 }
-function PrivatePhoto({ path }: { path: string }) {
-  const [url, setUrl] = useState("");
-  const [error, setError] = useState("");
-  useEffect(() => {
-    let live = true;
-    let object = "";
-    api
-      .blob(path)
-      .then((b) => {
-        object = URL.createObjectURL(b);
-        if (live) setUrl(object);
-        else URL.revokeObjectURL(object);
-      })
-      .catch((e) => {
-        if (live) setError(e.message);
-      });
-    return () => {
-      live = false;
-      if (object) URL.revokeObjectURL(object);
-    };
-  }, [path]);
-  return error ? (
-    <p role="alert">{error}</p>
-  ) : url ? (
-    <img src={url} alt="Delivery photo" className="delivery-photo" />
-  ) : (
-    <Empty>Loading delivery photo…</Empty>
+function Bill({ order: o }: { order: any }) {
+  return (
+    <section className="form-section">
+      <h2>Bill</h2>
+      <dl>
+        <div>
+          <dt>Items</dt>
+          <dd>{money(o.bill.subtotalPaise)}</dd>
+        </div>
+        <div>
+          <dt>Delivery</dt>
+          <dd>{money(o.bill.deliveryFeePaise)}</dd>
+        </div>
+        {o.bill.charges.map((c: any, i: number) => (
+          <div key={i}>
+            <dt>{c.name}</dt>
+            <dd>{money(c.amountPaise)}</dd>
+          </div>
+        ))}
+        {o.bill.discountPaise > 0 && (
+          <div>
+            <dt>Coupon {o.bill.couponCode}</dt>
+            <dd>−{money(o.bill.discountPaise)}</dd>
+          </div>
+        )}
+        <div className="bill-total">
+          <dt>Total</dt>
+          <dd>{money(o.bill.totalPaise)}</dd>
+        </div>
+      </dl>
+      {o.payments.map((p: any, i: number) => (
+        <p key={i} className="muted">
+          {p.method === "cod" ? "Cash" : p.method === "upi" ? "UPI" : "Card"} ·{" "}
+          {p.status.replaceAll("_", " ")} · {money(p.amountPaise)}
+          {p.forAddedItems ? " · Added items" : ""}
+        </p>
+      ))}
+      {o.refund && (
+        <>
+          <h3>Refund</h3>
+          <dl>
+            <div>
+              <dt>Paid by customer</dt>
+              <dd>{money(o.refund.paidPaise)}</dd>
+            </div>
+            {o.refund.deductions.map((c: any, i: number) => (
+              <div key={i}>
+                <dt>{c.name}</dt>
+                <dd>−{money(c.amountPaise)}</dd>
+              </div>
+            ))}
+            <div className="bill-total">
+              <dt>Refund</dt>
+              <dd>{money(o.refund.amountPaise)}</dd>
+            </div>
+          </dl>
+          {o.refund.status === "pending" ? (
+            <A to="/admin/refunds" className="alert-strip">
+              This refund has not been sent yet. Open Refunds.
+            </A>
+          ) : (
+            <p className="muted">
+              {o.refund.amountPaise > 0 ? "Refund sent." : "Nothing to refund."}
+            </p>
+          )}
+        </>
+      )}
+    </section>
   );
 }
-function DeliveryDialog({
-  path,
-  due,
+/** Shows what the customer paid, what is taken off, and what goes back, before anything happens. */
+function CancelForm({
+  order: o,
+  usual,
   onClose,
 }: {
-  path: string;
-  due: number;
+  order: any;
+  usual?: { name: string; amountPaise: number }[];
   onClose: () => void;
 }) {
-  const [photo, setPhoto] = useState<File | null>(null);
-  const [preview, setPreview] = useState("");
+  const paid = paidPaise(o);
+  const [rows, setRows] = useState(() => (paid > 0 ? chargeRows(usual) : []));
   const [note, setNote] = useState("");
   const { busy, run } = useAction();
-  useEffect(() => {
-    if (!photo) {
-      setPreview("");
-      return;
-    }
-    const url = URL.createObjectURL(photo);
-    setPreview(url);
-    return () => URL.revokeObjectURL(url);
-  }, [photo]);
+  const deductions = rowCharges(rows).filter((c) => c.amountPaise > 0);
+  const refund = paid - sumCharges(deductions);
   return (
-    <Modal title="Confirm delivery" onClose={onClose}>
-      <p>
-        Cash collected: <strong>{money(due)}</strong>
-      </p>
-      <form
-        onSubmit={async (e) => {
-          e.preventDefault();
-          if (!photo) return;
-          const form = new FormData();
-          form.append("photo", photo);
-          if (note.trim()) form.append("note", note.trim());
-          if (await run(() => api.post(path, form), "Order delivered"))
-            onClose();
-        }}
-      >
-        <Field label="Delivery photo">
-          <input
-            aria-label="Delivery photo"
-            type="file"
-            accept="image/jpeg,image/png,image/webp"
-            capture="environment"
-            required
-            onChange={(e) => {
-              const file = e.target.files?.[0];
-              if (file && file.size > 8 * 1024 * 1024) {
-                toast.error("Photo must be 8 MB or smaller.");
-                e.target.value = "";
-                setPhoto(null);
-              } else setPhoto(file || null);
-            }}
+    <form
+      onSubmit={async (e) => {
+        e.preventDefault();
+        if (refund < 0) return;
+        const done = await run(
+          () =>
+            api.post(`/admin/orders/${o.id}/cancel`, {
+              deductions,
+              ...(note.trim() ? { note: note.trim() } : {}),
+            }),
+          "Order cancelled",
+        );
+        if (done) onClose();
+      }}
+    >
+      {paid > 0 ? (
+        <>
+          <dl>
+            <div>
+              <dt>Paid by customer</dt>
+              <dd>{money(paid)}</dd>
+            </div>
+          </dl>
+          <h3>Deductions</h3>
+          <ChargesEditor
+            rows={rows}
+            onChange={setRows}
+            addLabel="Add deduction"
           />
-        </Field>
-        {preview && (
-          <img
-            className="delivery-photo"
-            src={preview}
-            alt="Delivery preview"
-          />
-        )}
-        <Field label="Delivery note">
-          <textarea
-            aria-label="Delivery note"
-            value={note}
-            maxLength={300}
-            onChange={(e) => setNote(e.target.value)}
-          />
-        </Field>
-        <div className="actions">
-          <Button tone="quiet" onClick={onClose}>
-            Cancel
-          </Button>
-          <Button type="submit" disabled={busy || !photo}>
-            {busy ? "Uploading…" : "Confirm delivered"}
-          </Button>
-        </div>
-      </form>
-    </Modal>
+          <dl>
+            <div className="bill-total">
+              <dt>Refund to customer</dt>
+              <dd>{money(Math.max(0, refund))}</dd>
+            </div>
+          </dl>
+          {refund < 0 && (
+            <p role="alert" className="error-note">
+              The deductions are more than the customer paid.
+            </p>
+          )}
+          <p className="muted">
+            The customer sees each deduction. The refund goes back through
+            Razorpay to where they paid from.
+          </p>
+        </>
+      ) : (
+        <p>The customer has not paid, so there is nothing to refund.</p>
+      )}
+      <Field label="Reason (optional)">
+        <textarea
+          aria-label="Reason (optional)"
+          maxLength={300}
+          value={note}
+          onChange={(e) => setNote(e.target.value)}
+        />
+      </Field>
+      <div className="actions">
+        <Button tone="quiet" onClick={onClose}>
+          Keep order
+        </Button>
+        <Button type="submit" tone="danger" disabled={busy || refund < 0}>
+          {busy
+            ? "Cancelling…"
+            : paid > 0 && refund > 0
+              ? `Cancel and refund ${money(refund)}`
+              : "Cancel order"}
+        </Button>
+      </div>
+    </form>
   );
 }
