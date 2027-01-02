@@ -67,7 +67,7 @@ export function PrivacyPage() {
       <p>Only the service providers that run RocksCart for us, and only what each one needs:</p>
       <ul>
         <li>Razorpay (payments), SMS providers (login codes), Google Firebase (Google sign-in and notifications).</li>
-        <li>Our hosting provider, Amazon Web Services (AWS), which stores data on our behalf.</li>
+        <li>Our hosting and storage providers, which store data on our behalf: Amazon Web Services (AWS) and, for an older backup copy, Supabase.</li>
         <li>Our delivery riders, who see your name, address and phone number for the orders they deliver.</li>
       </ul>
       <p>We may also share information when the law requires it.</p>
