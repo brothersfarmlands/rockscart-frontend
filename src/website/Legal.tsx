@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import { Logo } from "../Logo";
 import { contact } from "./content";
 
-const updated = "15 December 2026";
+const updated = "2 January 2027";
 const email = contact.email;
 
 function LegalPage({ title, children }: { title: string; children: ReactNode }) {
@@ -42,14 +42,15 @@ export function PrivacyPage() {
   return (
     <LegalPage title="Privacy Policy">
       <p>
-        This policy explains what information RocksCart (operated by Brothers Farmlands, India) collects when you use
+        This policy explains what information RocksCart (operated by Brothers Farmlands Private Limited, India) collects when you use
         the RocksCart app or website, why we need it, and the choices you have. It is written to meet India's Digital
         Personal Data Protection Act, 2023.
       </p>
       <h2>What we collect</h2>
       <ul>
-        <li><strong>Account details:</strong> your name, mobile number and, if you sign in with Google, your email address.</li>
+        <li><strong>Account details:</strong> your name, mobile number and email address. We need both the number and the email before you can order.</li>
         <li><strong>Delivery addresses</strong> you save, including the recipient name and phone number.</li>
+        <li><strong>Your area:</strong> if we do not deliver to you yet, the area you type in, so that we can contact you when we do.</li>
         <li><strong>Orders:</strong> what you bought, amounts, coupons used, delivery status and the delivery photo our rider takes at your door.</li>
         <li><strong>Payments:</strong> handled by Razorpay. We receive only the payment status and reference, never your card, UPI PIN or bank details.</li>
         <li><strong>Device token</strong> for order notifications, and basic technical logs (such as errors) to keep the service working.</li>
@@ -103,7 +104,7 @@ export function TermsPage() {
   return (
     <LegalPage title="Terms & Conditions">
       <p>
-        These terms apply when you use the RocksCart app or website, operated by Brothers Farmlands, India. By placing an
+        These terms apply when you use the RocksCart app or website, operated by Brothers Farmlands Private Limited, India. By placing an
         order you agree to them.
       </p>
       <h2>Your account</h2>
@@ -113,7 +114,7 @@ export function TermsPage() {
       </ul>
       <h2>Prices and products</h2>
       <ul>
-        <li>Prices follow daily market rates and may change. The price at checkout is the price you pay.</li>
+        <li>Prices follow daily market rates and may change. The price at checkout is the price you pay, and it shows any delivery, handling or other charge before you pay.</li>
         <li>Fresh produce is natural: weight can vary by up to ±10%, and pictures are for illustration.</li>
         <li>If an item runs out after you order, we refund it or contact you for a replacement.</li>
       </ul>
@@ -124,12 +125,12 @@ export function TermsPage() {
       </ul>
       <h2>Payments</h2>
       <ul>
-        <li>You can pay cash on delivery or online (UPI, card, net banking) through Razorpay.</li>
+        <li>All orders are paid online in advance (UPI, card, net banking) through Razorpay. We do not take cash on delivery.</li>
         <li>Unpaid online orders are cancelled automatically after 30 minutes.</li>
       </ul>
       <h2>Cancellations, returns and refunds</h2>
       <ul>
-        <li>You can cancel an order before it is packed, from the order screen.</li>
+        <li>To cancel an order, contact us through Help & Support. Travelling and managing charges may be deducted from the refund, and the order screen shows each deduction.</li>
         <li>Report damaged, missing or poor-quality items within 24 hours of delivery through Help & Support.</li>
         <li>Approved refunds for online payments go back to the original payment method within 5–7 working days.</li>
       </ul>
@@ -162,7 +163,7 @@ export function DeleteAccountPage() {
         <li>Go to <strong>Profile → Account Privacy</strong>.</li>
         <li>Tap <strong>Delete account</strong> and confirm.</li>
       </ol>
-      <p>If an order is still on its way, wait until it is delivered or cancel it first.</p>
+      <p>If an order is still on its way, wait until it is delivered, or contact us to cancel it first.</p>
       <h2>By email</h2>
       <p>
         Can't use the app? Email <Mail /> from any address with the subject "Delete my account" and the mobile number
