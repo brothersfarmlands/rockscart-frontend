@@ -124,7 +124,7 @@ export function TermsPage() {
       </ul>
       <h2>Payments</h2>
       <ul>
-        <li>You can pay cash on delivery or online (UPI, card, net banking) through Razorpay.</li>
+        <li>All orders are paid online (UPI, card, net banking) through Razorpay. We do not take cash on delivery.</li>
         <li>Unpaid online orders are cancelled automatically after 30 minutes.</li>
       </ul>
       <h2>Cancellations, returns and refunds</h2>
